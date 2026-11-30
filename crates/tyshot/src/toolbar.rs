@@ -11,6 +11,7 @@ use crate::selection::Rect;
 pub enum Button {
     Select,
     Box,
+    Line,
     Arrow,
     Measure,
     Pen,
@@ -33,6 +34,7 @@ impl Button {
         match self {
             Self::Select => "Select / move (V)",
             Self::Box => "Box (R)",
+            Self::Line => "Line (L)",
             Self::Arrow => "Arrow (A)",
             Self::Measure => "Measure pixels (M)",
             Self::Pen => "Pen (P)",
@@ -57,6 +59,7 @@ const GROUPS: [&[Button]; 3] = [
     &[
         Button::Select,
         Button::Box,
+        Button::Line,
         Button::Arrow,
         Button::Measure,
         Button::Pen,
@@ -213,6 +216,11 @@ fn draw_icon(cr: &cairo::Context, button: Button) {
         }
         Button::Box => {
             cr.rectangle(-7.0, -5.5, 14.0, 11.0);
+            let _ = cr.stroke();
+        }
+        Button::Line => {
+            cr.move_to(-7.0, 7.0);
+            cr.line_to(7.0, -7.0);
             let _ = cr.stroke();
         }
         Button::Arrow => {
@@ -436,7 +444,7 @@ mod tests {
     #[test]
     fn hits_buttons_in_order() {
         let bar = layout(&sel(400.0, 100.0, 800.0, 300.0), 1920.0, 1080.0, 44.0);
-        assert_eq!(bar.buttons.len(), 17);
+        assert_eq!(bar.buttons.len(), 18);
         let center = |rect: &Rect| ((rect.x0 + rect.x1) / 2.0, (rect.y0 + rect.y1) / 2.0);
         for (button, rect) in &bar.buttons {
             assert_eq!(bar.hit(center(rect)), Some(*button));

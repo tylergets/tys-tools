@@ -19,6 +19,10 @@ use ty_common::frame::Frame;
 #[derive(Debug, Clone, PartialEq)]
 pub enum Annotation {
     Box(Rect),
+    Line {
+        from: (f64, f64),
+        to: (f64, f64),
+    },
     Arrow {
         from: (f64, f64),
         to: (f64, f64),
@@ -52,7 +56,7 @@ impl Annotation {
         match self {
             Self::Box(rect) | Self::Blur(rect) => rect.width() < MIN || rect.height() < MIN,
             Self::Arrow { from, to } => (to.0 - from.0).hypot(to.1 - from.1) < MIN * 2.0,
-            Self::Measure { from, to } => from == to,
+            Self::Line { from, to } | Self::Measure { from, to } => from == to,
             // A click with the pen leaves a dot, which is fine; only an empty stroke isn't.
             Self::Pen(points) | Self::Highlight(points) => points.is_empty(),
             Self::Text { text, .. } => text.trim().is_empty(),
@@ -174,6 +178,14 @@ impl Canvas {
         }
     }
 
+    /// Paint the original pixels without interpolation into the measurement lens.
+    pub fn paint_magnified(&self, cr: &cairo::Context) {
+        if cr.set_source_surface(&self.surface, 0.0, 0.0).is_ok() {
+            cr.source().set_filter(cairo::Filter::Nearest);
+            let _ = cr.paint();
+        }
+    }
+
     /// Paint `image`, from its server-side copy when `cr` draws to an X11 window.
     fn paint_cached(
         &self,
@@ -274,6 +286,14 @@ pub fn paint_annotation(
             cr.set_line_width(width);
             cr.set_line_join(cairo::LineJoin::Miter);
             cr.rectangle(rect.x0, rect.y0, rect.width(), rect.height());
+            let _ = cr.stroke();
+        }
+        Annotation::Line { from, to } => {
+            cr.set_source_rgb(r, g, b);
+            cr.set_line_width(width);
+            cr.set_line_cap(cairo::LineCap::Round);
+            cr.move_to(from.0, from.1);
+            cr.line_to(to.0, to.1);
             let _ = cr.stroke();
         }
         Annotation::Arrow { from, to } => {

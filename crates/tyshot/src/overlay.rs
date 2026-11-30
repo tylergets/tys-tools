@@ -66,6 +66,7 @@ enum Tool {
     /// Create, move and resize the selection.
     Select,
     Box,
+    Line,
     Arrow,
     Measure,
     Pen,
@@ -82,6 +83,7 @@ impl Tool {
         match self {
             Self::Select => Button::Select,
             Self::Box => Button::Box,
+            Self::Line => Button::Line,
             Self::Arrow => Button::Arrow,
             Self::Measure => Button::Measure,
             Self::Pen => Button::Pen,
@@ -98,6 +100,7 @@ impl Tool {
         match self {
             Self::Select | Self::Text => None,
             Self::Box => Some(Annotation::Box(Rect::from_corners(at, at))),
+            Self::Line => Some(Annotation::Line { from: at, to: at }),
             Self::Arrow => Some(Annotation::Arrow { from: at, to: at }),
             Self::Measure => Some(Annotation::Measure { from: at, to: at }),
             Self::Pen => Some(Annotation::Pen(vec![at])),
@@ -112,7 +115,9 @@ impl Tool {
 fn extend(annotation: &mut Annotation, start: (f64, f64), to: (f64, f64)) {
     match annotation {
         Annotation::Box(rect) | Annotation::Blur(rect) => *rect = Rect::from_corners(start, to),
-        Annotation::Arrow { to: end, .. } | Annotation::Measure { to: end, .. } => *end = to,
+        Annotation::Line { to: end, .. }
+        | Annotation::Arrow { to: end, .. }
+        | Annotation::Measure { to: end, .. } => *end = to,
         Annotation::Pen(points) | Annotation::Highlight(points) => {
             let far_enough = points
                 .last()
@@ -173,6 +178,7 @@ struct State {
     /// The window under the pointer, shown while there is no selection; a click selects it.
     hover_window: Option<Rect>,
     hover: Option<Button>,
+    pointer: Option<(f64, f64)>,
     cursor: gdk::CursorType,
     /// Where the hint is centered (logical px): the monitor under the pointer at start.
     hint_center: (f64, f64),
@@ -328,6 +334,7 @@ pub fn select(
         windows,
         hover_window: None,
         hover: None,
+        pointer: None,
         cursor: gdk::CursorType::Crosshair,
         hint_center: overlay.pointer_monitor_center(),
         color: config.overlay.rgb().unwrap_or((0.9, 0.28, 0.3)),
@@ -404,6 +411,7 @@ fn on_press(
         return;
     }
     let mut s = state.borrow_mut();
+    s.pointer = Some(position);
     if s.notice.take().is_some() {
         window.queue_draw();
     }
@@ -478,6 +486,7 @@ fn press_button(window: &Overlay, state: &Rc<RefCell<State>>, button: Button) {
         Button::Select => s.set_tool(Tool::Select),
         Button::Box => s.set_tool(Tool::Box),
         Button::Arrow => s.set_tool(Tool::Arrow),
+        Button::Line => s.set_tool(Tool::Line),
         Button::Measure => s.set_tool(Tool::Measure),
         Button::Pen => s.set_tool(Tool::Pen),
         Button::Highlight => s.set_tool(Tool::Highlight),
@@ -565,6 +574,7 @@ fn picker_key(window: &Overlay, state: &Rc<RefCell<State>>, keyval: gdk::keys::K
 }
 
 fn on_motion(window: &Overlay, s: &mut State, (x, y): (f64, f64)) {
+    s.pointer = Some((x, y));
     if let Some(picker) = s.picker.as_mut() {
         if let Some(index) = picker.hit((x, y)).filter(|&index| index != picker.selected) {
             picker.selected = index;
@@ -577,6 +587,9 @@ fn on_motion(window: &Overlay, s: &mut State, (x, y): (f64, f64)) {
     let (cx, cy) = (x.clamp(0.0, width), y.clamp(0.0, height));
     match s.drag {
         None => {
+            if s.tool == Tool::Measure {
+                window.queue_draw();
+            }
             let bar = s.toolbar();
             let hover = bar.as_ref().and_then(|bar| bar.hit((x, y)));
             let cursor = if bar.is_some_and(|bar| bar.contains((x, y))) {
@@ -714,6 +727,7 @@ fn on_key(window: &Overlay, state: &Rc<RefCell<State>>, event: &gdk::EventKey) {
         key::v => Some(Tool::Select),
         key::r => Some(Tool::Box),
         key::a => Some(Tool::Arrow),
+        key::l => Some(Tool::Line),
         key::m => Some(Tool::Measure),
         key::p => Some(Tool::Pen),
         key::h => Some(Tool::Highlight),
@@ -955,7 +969,16 @@ fn draw(cr: &cairo::Context, s: &mut State) {
         draw_pill(cr, &label, x, y);
     }
 
-    if let Some(bar) = s.toolbar() {
+    let bar = s.toolbar();
+    if s.tool == Tool::Measure && s.picker.is_none() {
+        if let Some(point) = s.pointer.filter(|&p| {
+            (rect.contains(p) || matches!(s.drag, Some(Drag::Draw { .. })))
+                && !bar.as_ref().is_some_and(|bar| bar.contains(p))
+        }) {
+            draw_magnifier(cr, s, point);
+        }
+    }
+    if let Some(bar) = bar {
         let toggled: &[Button] = match s.frame {
             Frame::None => &[],
             _ => &[Button::Frame],
@@ -988,6 +1011,45 @@ fn draw(cr: &cairo::Context, s: &mut State) {
         let (cx, cy) = s.hint_center;
         draw_pill(cr, notice, cx - w / 2.0, cy - h / 2.0);
     }
+}
+
+fn draw_magnifier(cr: &cairo::Context, s: &State, (x, y): (f64, f64)) {
+    const SIZE: f64 = 96.0;
+    const GAP: f64 = 18.0;
+    let origin = |point: f64, limit: f64| {
+        if point + GAP + SIZE <= limit {
+            point + GAP
+        } else {
+            (point - GAP - SIZE).max(0.0)
+        }
+    };
+    cr.save().ok();
+    cr.translate(origin(x, s.width), origin(y, s.height));
+    cr.rectangle(0.0, 0.0, SIZE, SIZE);
+    cr.clip();
+    cr.set_source_rgb(0.12, 0.12, 0.12);
+    let _ = cr.paint();
+    cr.translate(SIZE / 2.0, SIZE / 2.0);
+    cr.save().ok();
+    let zoom = 8.0 * s.scale;
+    cr.scale(zoom, zoom);
+    cr.translate(-x, -y);
+    s.canvas.paint_magnified(cr);
+    cr.restore().ok();
+
+    // A two-tone border and open crosshair stay visible on light and dark pixels.
+    cr.rectangle(1.5 - SIZE / 2.0, 1.5 - SIZE / 2.0, SIZE - 3.0, SIZE - 3.0);
+    for (dx, dy) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)] {
+        cr.move_to(dx * 3.0, dy * 3.0);
+        cr.line_to(dx * 12.0, dy * 12.0);
+    }
+    cr.set_source_rgb(0.0, 0.0, 0.0);
+    cr.set_line_width(3.0);
+    let _ = cr.stroke_preserve();
+    cr.set_source_rgb(1.0, 1.0, 1.0);
+    cr.set_line_width(1.0);
+    let _ = cr.stroke();
+    cr.restore().ok();
 }
 
 /// Sessions offered in the picker, and new-session rows after them; 1–9 pick rows by number,

@@ -11,12 +11,13 @@ and works well bound to a hotkey in i3 or sway.
 - **Window snapping**: hover a window to highlight it, click to select it (including its
   window-manager decorations)
 - Move the selection by dragging inside it; resize it from any edge or corner handle
-- **Toolbar** beside the selection (button size configurable): select, **box**, **arrow**,
+- **Toolbar** beside the selection (button size configurable): select, **box**, **line**, **arrow**,
   **measure**, **pen**, **highlighter**, **text**, **numbered steps**, **blur**, **frame**, undo, redo,
   **send to opencode**, **pin**, **copy**, **save**, close
 - **Measure**: drag a line to label its length in screenshot pixels (rounded to the nearest
-  pixel, including display scaling). The label updates while dragging and is included in
-  copied, saved and pinned screenshots
+  pixel, including display scaling). A magnifier follows the pointer to help place both
+  endpoints. The live length label is included in copied, saved and pinned screenshots;
+  the magnifier appears only in the overlay.
 - **Frames**: put the screenshot in a browser window, phone or app window frame. The frame is
   shown on screen and added *around* the selection, so the copied/saved image grows to
   include it and nothing is cropped (rounded corners are transparent)
@@ -43,6 +44,7 @@ and works well bound to a hotkey in i3 or sway.
 | Click | Select the window under the pointer (highlighted while hovering) |
 | Drag inside / on an edge or handle | Move / resize the selection |
 | V / R / A / B | Tool: select / box / arrow / blur (then drag on the selection to draw) |
+| L | Tool: line. Drag between two points to draw a straight line |
 | P / H | Tool: pen / highlighter (freehand) |
 | M | Tool: measure. Drag a line to label its length in pixels |
 | T | Tool: text. Click to place, type; Shift+Enter new line, Enter or a click finishes, Esc discards |
@@ -174,8 +176,8 @@ overlay:
   color: "#e5484d"                 # selection outline and handles
   dim: 0.5                         # shade over the unselected area, 0–1
 annotation:
-  color: "#e5484d"                 # boxes, arrows, pen, text and step markers
-  line_width: 3                    # box/arrow/pen thickness in pixels, 1–20
+  color: "#e5484d"                 # boxes, lines, arrows, pen, text and step markers
+  line_width: 3                    # box/line/arrow/pen thickness in pixels, 1–20
   highlight_color: "#ffd60a"       # highlighter (multiplied into the image like a marker)
   font_size: 20                    # text size in pixels, 8–96; highlighter and steps scale with it
   blur_radius: 10                  # blur strength in pixels, 1–100 (see below)
