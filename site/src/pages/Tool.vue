@@ -29,6 +29,22 @@ watch(() => props.name, () => { configFormat.value = "nix"; });
     </ul>
     <p class="muted">The Nix package puts runtime tools on <code>PATH</code> for you.</p>
 
+    <template v-if="tool.services">
+      <h2>D-Bus and desktop services</h2>
+      <div class="table">
+        <table>
+          <thead><tr><th>Service</th><th>Bus or connection</th><th>How it’s used</th></tr></thead>
+          <tbody>
+            <tr v-for="service in tool.services" :key="service.name">
+              <th scope="row">{{ service.name }}</th>
+              <td>{{ service.bus }}<template v-if="service.endpoint"><br><code>{{ service.endpoint }}</code></template></td>
+              <td>{{ service.role }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </template>
+
     <template v-if="tool.wayland">
       <h2>On Wayland</h2>
       <p>{{ tool.wayland }}</p>
@@ -69,8 +85,8 @@ watch(() => props.name, () => { configFormat.value = "nix"; });
     </div>
 
     <template v-if="tool.integration">
-      <h2>tylock integration</h2>
-      <p>Show today's quote on your lock screen. tyquote reads its own config when run by tylock.</p>
+      <h2>{{ tool.name === "tyquote" ? "tylock integration" : "Desktop integration" }}</h2>
+      <p v-if="tool.name === 'tyquote'">Show today's quote on your lock screen. tyquote reads its own config when run by tylock.</p>
       <CodeBlock :code="tool.integration" lang="nix" />
     </template>
 
@@ -82,6 +98,14 @@ watch(() => props.name, () => { configFormat.value = "nix"; });
       lang="nix"
     />
 
+    <template v-if="tool.inspirations">
+      <h2>Inspired by</h2>
+      <ul class="plain">
+        <li v-for="project in tool.inspirations" :key="project.url">
+          <a :href="project.url">{{ project.name }}</a> — {{ project.role }}
+        </li>
+      </ul>
+    </template>
     <p>
       <a :href="`${repo}/tree/main/crates/${tool.name}`">Full README</a>
     </p>

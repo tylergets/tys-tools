@@ -9,6 +9,21 @@ export const tools = [
     name: "tyusb",
     tagline: "Decide which USB devices connect and mount removable drives.",
     summary: "A USBGuard decision popup and a UDisks2-backed removable-drive tray for Linux.",
+    services: [
+      { name: "USBGuard D-Bus bridge", bus: "System", endpoint: "org.usbguard1", role: "On /org/usbguard1/Devices, tyusb uses org.usbguard.Devices1 to list devices, apply policy and listen for DevicePresenceChanged and DevicePolicyApplied. On /org/usbguard1/Policy, it uses org.usbguard.Policy1 to list and remove saved rules." },
+      { name: "USBGuard daemon", bus: "Behind the bridge", role: "Enforces device policy and stores permanent decisions. The bridge forwards tyusb’s requests to the daemon." },
+      { name: "polkit", bus: "System", endpoint: "org.freedesktop.PolicyKit1", role: "The USBGuard bridge and UDisks2 check permissions here. The session’s authentication agent handles challenges." },
+      { name: "GVfs volume monitor", bus: "Session", endpoint: "org.gtk.vfs.UDisks2VolumeMonitor", role: "GIO uses this monitor to discover removable volumes, report mount changes and request drive operations." },
+      { name: "UDisks2", bus: "System", endpoint: "org.freedesktop.UDisks2", role: "The GVfs backend uses UDisks2 to mount, unlock, unmount, eject or power off supported drives." },
+      { name: "Tray watcher and host", bus: "Session", endpoint: "org.kde.StatusNotifierWatcher", role: "AppIndicator registers a StatusNotifierItem. The panel displays its status and actions through org.kde.StatusNotifierItem and com.canonical.dbusmenu." },
+      { name: "Desktop notifications", bus: "Session", endpoint: "org.freedesktop.Notifications", role: "notify-send delivers the safe-to-unplug confirmation after eject or power-off succeeds." },
+      { name: "Default file manager", bus: "Desktop handler", role: "Open folder asks GIO to launch the registered directory handler. The application and its launch mechanism depend on the desktop." },
+    ],
+    inspirations: [
+      { name: "udiskie", url: "https://github.com/coldfix/udiskie", role: "removable-drive automounting and tray controls" },
+      { name: "USBGuard Qt applet", url: "https://github.com/dkopecek/usbguard-applet-qt", role: "interactive USB authorization" },
+      { name: "USBGuard Notifier", url: "https://github.com/Cropi/usbguard-notifier", role: "desktop alerts for USBGuard events" },
+    ],
     features: [
       "Allow once, always allow, or always block an unknown USB device",
       "Change device policy directly in the tray, in the expandable USB port tree, or from the CLI",
