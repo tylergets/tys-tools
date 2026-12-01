@@ -277,25 +277,25 @@
   },
   "tyusb-tree": {
     "version": "tyusb 0.13.0",
-    "width": 868,
+    "width": 1028,
     "height": 531,
     "framing": "content",
     "scene": "tyusb-tree",
     "theme": "Adwaita:dark",
     "font": "DejaVu Sans 11",
-    "sha256": "4e5e5829783d8b064ea9957656ed6b6753c597fe9add4effa8ef8781be20d63a",
+    "sha256": "9a317b47fd3e78367b85e4e83434b95131a5be1e1cbe6336c3c224e90b3da1f8",
     "tool": "tyusb",
     "caption": "USB controllers, hubs and attached devices"
   },
   "tyusb-tray": {
     "version": "tyusb 0.13.0",
     "width": 488,
-    "height": 216,
+    "height": 242,
     "framing": "content",
     "scene": "tyusb-tray",
     "theme": "Adwaita:dark",
     "font": "DejaVu Sans 11",
-    "sha256": "1f9262e810fc4a970c31e1ab3f80e6ac1bfc1f580d735b0fd05787de6371a39d",
+    "sha256": "3968c3324059ddb2d4f930a09e70cc6b91e94cb843dda1c2b12a9e60b264dda6",
     "tool": "tyusb",
     "caption": "USB device decisions in the tray"
   }

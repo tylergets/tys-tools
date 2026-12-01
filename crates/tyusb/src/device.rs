@@ -11,6 +11,7 @@ pub struct Usb {
     parent_hash: String,
     pub status: &'static str,
     pub icon: &'static str,
+    pub changed: String,
 }
 
 // USBGuard quotes string values and escapes quotes, backslashes and bytes as
@@ -96,6 +97,7 @@ impl Usb {
             hash: value("hash"),
             parent_hash: value("parent-hash"),
             status,
+            changed: String::new(),
             icon: match class {
                 "03:01:01" => "input-keyboard-symbolic",
                 "03:01:02" => "input-mouse-symbolic",
@@ -123,13 +125,28 @@ impl Usb {
         }
         Some(route)
     }
+
+    /// Identity constraints in the per-device rules USBGuard generates.
+    pub fn saved_for(&self, device: &Self) -> bool {
+        !self.hash.is_empty()
+            && self.hash == device.hash
+            && (self.parent_hash.is_empty() || self.parent_hash == device.parent_hash)
+            && (self.port.is_empty() || self.port == device.port)
+            && (self.product.is_empty() || self.product == device.product)
+            && (self.serial.is_empty() || self.serial == device.serial)
+    }
 }
 
 /// The graphical tree remembers disconnected devices at their last port. A
 /// replug may have a new USBGuard ID, while a different device may reuse a port.
 pub fn remember_snapshot(history: &mut Vec<Usb>, connected: &[Usb]) {
+    let now = gtk::glib::DateTime::now_local()
+        .and_then(|t| t.format("%F %T"))
+        .map(|t| t.to_string())
+        .unwrap_or_default();
+    let mut live = connected.to_vec();
     history.retain_mut(|old| {
-        let present = connected.iter().any(|new| {
+        let present = live.iter_mut().find(|new| {
             old.raw.0 == new.raw.0
                 || (!old.port.is_empty()
                     && old.port == new.port
@@ -138,11 +155,26 @@ pub fn remember_snapshot(history: &mut Vec<Usb>, connected: &[Usb]) {
                     && old.serial == new.serial
                     && old.name == new.name)
         });
-        old.status = "Removed";
-        !present
+        if let Some(new) = present {
+            if old.raw == new.raw && old.status == new.status {
+                new.changed.clone_from(&old.changed);
+            }
+            false
+        } else {
+            if old.status != "Removed" {
+                old.changed.clone_from(&now);
+            }
+            old.status = "Removed";
+            true
+        }
     });
     // Live parents come last at a shared port, so they own new descendants.
-    history.extend_from_slice(connected);
+    for mut new in live {
+        if new.changed.is_empty() {
+            new.changed.clone_from(&now);
+        }
+        history.push(new);
+    }
 }
 
 pub struct Row<'a> {
@@ -259,12 +291,12 @@ mod tests {
         remember_snapshot(&mut history, &[]);
         remember_snapshot(&mut history, std::slice::from_ref(&stick));
         assert_eq!(history[0].status, "Removed");
-        assert_eq!(history[1], stick);
+        assert_eq!(history[1].raw, stick.raw);
         let replugged = Usb::parse((44, ssd.raw.1));
         remember_snapshot(&mut history, std::slice::from_ref(&replugged));
         assert_eq!(history.len(), 2);
         assert_eq!((history[0].raw.0, history[0].status), (43, "Removed"));
-        assert_eq!(history[1], replugged);
+        assert_eq!(history[1].raw, replugged.raw);
     }
     #[test]
     fn out_of_order_devices_share_their_physical_hubs() {

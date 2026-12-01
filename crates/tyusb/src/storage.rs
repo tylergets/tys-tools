@@ -1,5 +1,64 @@
 use gtk::{gio, glib, prelude::*};
+use std::{cell::RefCell, collections::HashMap, rc::Rc, time::Duration};
 use ty_common::tray::MenuIcon;
+
+/// Eject and power-off affect the entire drive, including its other volumes.
+#[derive(Clone)]
+pub struct Removals {
+    active: Rc<RefCell<HashMap<gio::Drive, Op>>>,
+    tx: super::Sender,
+}
+impl Removals {
+    pub fn new(tx: &super::Sender) -> Self {
+        Self {
+            active: Default::default(),
+            tx: tx.clone(),
+        }
+    }
+    pub fn progress(&self, volume: &gio::Volume) -> Option<&'static str> {
+        match self.active.borrow().get(&volume.drive()?)? {
+            Op::Eject => Some("Ejecting…"),
+            _ => Some("Powering off…"),
+        }
+    }
+    fn start(&self, drive: gio::Drive, op: Op, operation: &gtk::MountOperation) {
+        if self.active.borrow().contains_key(&drive) {
+            return;
+        }
+        self.active.borrow_mut().insert(drive.clone(), op);
+        let _ = self.tx.try_send(super::Action::DrivesChanged);
+        let state = self.clone();
+        let key = drive.clone();
+        let done = move |result: Result<(), glib::Error>| {
+            state.active.borrow_mut().remove(&key);
+            let _ = state.tx.try_send(super::Action::DrivesChanged);
+            if result.is_ok() {
+                ty_common::notify::notify(
+                    "tyusb",
+                    "Safe to unplug",
+                    &format!("Drive: {}", glib::markup_escape_text(&key.name())),
+                    Duration::from_secs(5),
+                );
+            }
+            finished(result);
+        };
+        if op == Op::Eject {
+            drive.eject_with_operation(
+                gio::MountUnmountFlags::NONE,
+                Some(operation),
+                gio::Cancellable::NONE,
+                done,
+            );
+        } else {
+            drive.stop(
+                gio::MountUnmountFlags::NONE,
+                Some(operation),
+                gio::Cancellable::NONE,
+                done,
+            );
+        }
+    }
+}
 
 pub fn volumes(monitor: &gio::VolumeMonitor) -> Vec<gio::Volume> {
     monitor.volumes().into_iter().filter(removable).collect()
@@ -67,8 +126,8 @@ impl Op {
         }
         ops
     }
-    pub fn run(self, volume: &gio::Volume) {
-        if !Self::available(volume).contains(&self) {
+    pub fn run(self, volume: &gio::Volume, removals: &Removals) {
+        if removals.progress(volume).is_some() || !Self::available(volume).contains(&self) {
             return;
         }
         let operation = gtk::MountOperation::new(None::<&gtk::Window>);
@@ -94,30 +153,26 @@ impl Op {
                     m.unmount_with_operation(flags, Some(&operation), cancel, finished);
                 }
             }
-            Self::Eject => {
+            Self::Eject | Self::PowerOff => {
                 if let Some(d) = volume.drive() {
-                    d.eject_with_operation(flags, Some(&operation), cancel, finished);
-                }
-            }
-            Self::PowerOff => {
-                if let Some(d) = volume.drive() {
-                    d.stop(flags, Some(&operation), cancel, finished);
+                    removals.start(d, self, &operation);
                 }
             }
         }
     }
 }
 
-pub fn automount(monitor: &gio::VolumeMonitor) {
-    fn consider(volume: &gio::Volume) {
+pub fn automount(monitor: &gio::VolumeMonitor, removals: &Removals) {
+    let removals = removals.clone();
+    let consider = move |volume: &gio::Volume| {
         if removable(volume) && volume.should_automount() && volume.get_mount().is_none() {
-            Op::Mount.run(volume);
+            Op::Mount.run(volume, &removals);
         }
-    }
-    monitor.connect_volume_added(|_, volume| consider(volume));
+    };
     for volume in monitor.volumes() {
         consider(&volume);
     }
+    monitor.connect_volume_added(move |_, volume| consider(volume));
 }
 
 pub fn on_change(monitor: &gio::VolumeMonitor, callback: impl Fn(&gio::VolumeMonitor) + 'static) {
@@ -139,14 +194,24 @@ pub fn on_change(monitor: &gio::VolumeMonitor, callback: impl Fn(&gio::VolumeMon
     }
 }
 
-pub fn window(monitor: &gio::VolumeMonitor) -> gtk::Window {
-    let window = ty_common::overlay::managed_dialog("Removable drives");
-    window.set_icon_name(Some("tyusb"));
-    window.set_default_size(560, -1);
-    let rows = gtk::Box::new(gtk::Orientation::Vertical, 14);
-    rows.set_margin(18);
-    window.add(&rows);
-    let refresh = move |monitor: &gio::VolumeMonitor| {
+pub struct DriveWindow {
+    pub window: gtk::Window,
+    rows: gtk::Box,
+}
+impl DriveWindow {
+    pub fn new(monitor: &gio::VolumeMonitor, removals: &Removals) -> Self {
+        let window = ty_common::overlay::managed_dialog("Removable drives");
+        window.set_icon_name(Some("tyusb"));
+        window.set_default_size(560, -1);
+        let rows = gtk::Box::new(gtk::Orientation::Vertical, 14);
+        rows.set_margin(18);
+        window.add(&rows);
+        let view = Self { window, rows };
+        view.refresh(monitor, removals);
+        view
+    }
+    pub fn refresh(&self, monitor: &gio::VolumeMonitor, removals: &Removals) {
+        let rows = &self.rows;
         for child in rows.children() {
             rows.remove(&child);
         }
@@ -163,22 +228,25 @@ pub fn window(monitor: &gio::VolumeMonitor) -> gtk::Window {
                 .get_mount()
                 .map(|m| m.root().parse_name().to_string())
                 .unwrap_or_else(|| "Not mounted".into());
-            let (heading, _) =
-                super::ui::heading(&volume.name(), &location, "drive-harddisk-usb-symbolic");
+            let progress = removals.progress(&volume);
+            let (heading, _) = super::ui::heading(
+                &volume.name(),
+                progress.unwrap_or(&location),
+                "drive-harddisk-usb-symbolic",
+            );
             rows.add(&heading);
             let buttons = ty_common::dialog::actions();
+            buttons.set_sensitive(progress.is_none());
             buttons.set_halign(gtk::Align::End);
             for op in Op::available(&volume) {
                 let button = super::ui::button(op.label(), op.menu_icon().name());
                 let volume = volume.clone();
-                button.connect_clicked(move |_| op.run(&volume));
+                let removals = removals.clone();
+                button.connect_clicked(move |_| op.run(&volume, &removals));
                 buttons.add(&button);
             }
             rows.add(&buttons);
         }
         rows.show_all();
-    };
-    refresh(monitor);
-    on_change(monitor, refresh);
-    window
+    }
 }

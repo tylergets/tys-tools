@@ -96,6 +96,8 @@ const ICON: u32 = 4;
 const ID: u32 = 5;
 const RULE: u32 = 6;
 const REMOVED: u32 = 7;
+const SAVED: u32 = 8;
+const CHANGED: u32 = 9;
 
 fn text(model: &gtk::TreeModel, iter: &gtk::TreeIter, column: u32) -> String {
     model.value(iter, column as i32).get().unwrap_or_default()
@@ -112,7 +114,7 @@ impl Table {
     pub fn new(tx: &Sender) -> Self {
         let window = ty_common::overlay::managed_dialog("USB devices");
         window.set_icon_name(Some("tyusb"));
-        window.set_default_size(840, 480);
+        window.set_default_size(1000, 480);
         let content = gtk::Box::new(gtk::Orientation::Vertical, 14);
         content.set_margin(18);
         let (header, subtitle) = heading(
@@ -128,15 +130,28 @@ impl Table {
             let _ = sender.try_send(Action::Refresh);
         });
         header.pack_end(&refresh, false, false, 0);
+        let rules = button("Saved rules", "document-properties-symbolic");
+        let sender = tx.clone();
+        rules.connect_clicked(move |_| {
+            let _ = sender.try_send(Action::ShowRules);
+        });
+        header.pack_end(&rules, false, false, 0);
         content.add(&header);
-        let mut types = vec![String::static_type(); 8];
+        let mut types = vec![String::static_type(); 10];
         types[ID as usize] = u32::static_type();
         types[REMOVED as usize] = bool::static_type();
         let store = gtk::TreeStore::new(&types);
         let view = gtk::TreeView::with_model(&store);
         view.set_enable_tree_lines(true);
         view.set_search_column(NAME as i32);
-        for (index, title) in ["Device", "Status", "USB ID", "Port"].iter().enumerate() {
+        for (index, title) in [
+            (NAME, "Device"),
+            (STATUS, "Status"),
+            (SAVED, "Saved rule"),
+            (PRODUCT, "USB ID"),
+            (PORT, "Port"),
+            (CHANGED, "Last changed"),
+        ] {
             let col = gtk::TreeViewColumn::new();
             col.set_title(title);
             col.set_resizable(true);
@@ -155,7 +170,7 @@ impl Table {
             CellLayoutExt::add_attribute(&col, &cell, "text", index as i32);
             cell.set_foreground(Some(ty_common::icons::ATTENTION_COLOR));
             CellLayoutExt::add_attribute(&col, &cell, "foreground-set", REMOVED as i32);
-            if index != STATUS as usize {
+            if !matches!(index, STATUS | CHANGED) {
                 CellLayoutExt::add_attribute(&col, &cell, "strikethrough", REMOVED as i32);
             }
             view.append_column(&col);
@@ -206,7 +221,13 @@ impl Table {
         }
     }
 
-    pub fn update(&mut self, owner: &str, devices: &[Usb], error: Option<&str>) {
+    pub fn update(
+        &mut self,
+        owner: &str,
+        devices: &[Usb],
+        error: Option<&str>,
+        state: &super::rules::State,
+    ) {
         // Keep collapsed hubs and selection across hotplug, but not a bridge restart.
         let mut collapsed = HashSet::new();
         let selected = if *self.owner.borrow() == owner {
@@ -247,7 +268,29 @@ impl Table {
                 None,
                 &[
                     (NAME, &row.name),
-                    (STATUS, &d.map_or("", |d| d.status)),
+                    (
+                        STATUS,
+                        &d.map_or("", |d| {
+                            if state.needs_decision(owner, d) {
+                                "Needs decision"
+                            } else {
+                                d.status
+                            }
+                        }),
+                    ),
+                    (
+                        SAVED,
+                        &d.map_or("", |d| {
+                            if state.error.is_some() {
+                                "Unavailable"
+                            } else {
+                                state.saved(d).map_or("—", |r| {
+                                    r.raw.1.split_whitespace().next().unwrap_or("")
+                                })
+                            }
+                        }),
+                    ),
+                    (CHANGED, &d.map_or("", |d| d.changed.as_str())),
                     (PRODUCT, &d.map_or("", |d| d.product.as_str())),
                     (PORT, &row.port),
                     (ICON, &d.map_or("network-wired-symbolic", |d| d.icon)),
