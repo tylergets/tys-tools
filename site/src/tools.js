@@ -4,21 +4,14 @@
 export const repo = "https://github.com/tylergets/tys-tools";
 export const license = `${repo}/blob/main/LICENSE`;
 
+const project = (name, url, role) => ({ name, url, role });
+
 export const tools = [
   {
     name: "tyusb",
+    desktop: "USBGuard and UDisks2",
     tagline: "Decide which USB devices connect and mount removable drives.",
     summary: "A USBGuard decision popup and a UDisks2-backed removable-drive tray for Linux.",
-    services: [
-      { name: "USBGuard D-Bus bridge", bus: "System", endpoint: "org.usbguard1", role: "On /org/usbguard1/Devices, tyusb uses org.usbguard.Devices1 to list devices, apply policy and listen for DevicePresenceChanged and DevicePolicyApplied. On /org/usbguard1/Policy, it uses org.usbguard.Policy1 to list and remove saved rules." },
-      { name: "USBGuard daemon", bus: "Behind the bridge", role: "Enforces device policy and stores permanent decisions. The bridge forwards tyusb’s requests to the daemon." },
-      { name: "polkit", bus: "System", endpoint: "org.freedesktop.PolicyKit1", role: "The USBGuard bridge and UDisks2 check permissions here. The session’s authentication agent handles challenges." },
-      { name: "GVfs volume monitor", bus: "Session", endpoint: "org.gtk.vfs.UDisks2VolumeMonitor", role: "GIO uses this monitor to discover removable volumes, report mount changes and request drive operations." },
-      { name: "UDisks2", bus: "System", endpoint: "org.freedesktop.UDisks2", role: "The GVfs backend uses UDisks2 to mount, unlock, unmount, eject or power off supported drives." },
-      { name: "Tray watcher and host", bus: "Session", endpoint: "org.kde.StatusNotifierWatcher", role: "AppIndicator registers a StatusNotifierItem. The panel displays its status and actions through org.kde.StatusNotifierItem and com.canonical.dbusmenu." },
-      { name: "Desktop notifications", bus: "Session", endpoint: "org.freedesktop.Notifications", role: "notify-send delivers the safe-to-unplug confirmation after eject or power-off succeeds." },
-      { name: "Default file manager", bus: "Desktop handler", role: "Open folder asks GIO to launch the registered directory handler. The application and its launch mechanism depend on the desktop." },
-    ],
     inspirations: [
       { name: "udiskie", url: "https://github.com/coldfix/udiskie", role: "removable-drive automounting and tray controls" },
       { name: "USBGuard Qt applet", url: "https://github.com/dkopecek/usbguard-applet-qt", role: "interactive USB authorization" },
@@ -53,6 +46,8 @@ services.udiskie.enable = false;`,
   },
   {
     name: "tybat",
+    desktop: "UPower and BlueZ",
+    inspirations: [project("batsignal", "https://github.com/electrickite/batsignal", "low and critical battery warnings")],
     tagline: "Battery levels and low-charge warnings.",
     summary:
       "Laptop and connected device batteries in your tray, including Bluetooth devices. " +
@@ -107,6 +102,8 @@ action = "suspend";
   },
   {
     name: "tynotif",
+    desktop: "Desktop notifications",
+    inspirations: [project("Dunst", "https://dunst-project.org/", "desktop notifications, history and pausing")],
     tagline: "Desktop notifications with history and snooze.",
     summary:
       "An opt-in notification daemon with popup actions, progress, in-memory history " +
@@ -145,6 +142,8 @@ history_limit = 200;`,
   },
   {
     name: "tyboard",
+    desktop: "Clipboard history",
+    inspirations: [project("CopyQ", "https://hluk.github.io/CopyQ/", "searchable clipboard history and tray access")],
     tagline: "Clipboard history in your tray.",
     summary:
       "Remembers the text and images you copy, keeps them across restarts, and puts any " +
@@ -189,6 +188,8 @@ tyboard-rofi                # pick an entry and restore it`,
   },
   {
     name: "tykey",
+    desktop: "Keyboard and text expansion",
+    inspirations: [project("Espanso", "https://espanso.org/", "system-wide text expansion")],
     tagline: "Text expansion in every app.",
     summary:
       "Type a short trigger in any window and it's replaced with your text. Expansions can " +
@@ -238,6 +239,8 @@ snippets = [
   },
   {
     name: "tycapture",
+    desktop: "Screen recording and desktop audio",
+    inspirations: [project("SimpleScreenRecorder", "https://www.maartenbaert.be/simplescreenrecorder/", "desktop recording with audio")],
     tagline: "Screen recording from your tray.",
     summary:
       "Record the screen, a region, or one window at an exact size, with mic and system " +
@@ -290,6 +293,8 @@ zoom.enabled = true;`,
   },
   {
     name: "tyshot",
+    desktop: "Screenshots and annotations",
+    inspirations: [project("Flameshot", "https://flameshot.org/", "region capture, annotations and pinned screenshots")],
     tagline: "Screenshots you can mark up.",
     summary:
       "Freeze the screen, pick a region or a window, add arrows, text or blur, then copy " +
@@ -344,6 +349,8 @@ opencode.submit = false;`,
   },
   {
     name: "tyspeak",
+    desktop: "Microphone dictation",
+    inspirations: [project("Hex", "https://github.com/anomalyco/hex", "local dictation with transcribe.cpp models")],
     tagline: "Dictation that stays on your machine.",
     summary:
       "Press a key, talk, press it again, and the text is typed where your cursor is. " +
@@ -396,6 +403,8 @@ output = {
   },
   {
     name: "tylight",
+    desktop: "Display brightness and night light",
+    inspirations: [project("Redshift", "https://github.com/jonls/redshift", "sunrise and sunset color adjustment"), project("Gammastep", "https://gitlab.com/chinstrap/gammastep", "color temperature on Wayland")],
     tagline: "Warmer screen at night.",
     summary:
       "Warms your screen colors after sunset and cools them back at sunrise, like Redshift " +
@@ -458,6 +467,8 @@ monitor_brightness = {
   },
   {
     name: "tygesture",
+    desktop: "libinput touchpad gestures",
+    inspirations: [project("Fusuma", "https://github.com/iberianpig/fusuma", "touchpad gesture bindings"), project("libinput-gestures", "https://github.com/bulletmark/libinput-gestures", "mapping gestures to commands")],
     tagline: "Run commands with touchpad gestures.",
     summary:
       "Maps touchpad swipes, pinches, twists and holds to shell commands, like fusuma or " +
@@ -509,6 +520,8 @@ pinch."2" = {
   },
   {
     name: "typort",
+    desktop: "Local development servers",
+    inspirations: [project("lsof", "https://github.com/lsof-org/lsof", "finding the process behind a listening port")],
     tagline: "Dev servers in your tray.",
     summary:
       "Lists the ports your user is listening on (Vite, Next.js, http.server, …) in the tray. " +
@@ -539,6 +552,8 @@ browser = [ "firefox" "--new-tab" ];`,
   },
   {
     name: "tyci",
+    desktop: "GitHub Actions and pull requests",
+    inspirations: [project("CCMenu", "https://ccmenu.org/", "CI build status in the desktop menu bar")],
     tagline: "GitHub Actions and pull requests in your tray.",
     summary:
       "Shows running and recently finished GitHub Actions runs, plus " +
@@ -583,6 +598,8 @@ notifications.on_finish = true;`,
   },
   {
     name: "typk",
+    desktop: "polkit",
+    inspirations: [project("LXQt PolicyKit", "https://github.com/lxqt/lxqt-policykit", "graphical authentication for polkit requests")],
     tagline: "The password prompt for admin actions.",
     summary:
       "A polkit authentication agent: when pkexec, a disk mount or a system setting needs " +
@@ -617,6 +634,8 @@ dim_screen = false;`,
   },
   {
     name: "tylock",
+    desktop: "Session locking and PAM",
+    inspirations: [project("i3lock", "https://github.com/i3/i3lock", "X11 screen locking"), project("swaylock", "https://github.com/swaywm/swaylock", "Wayland session locking")],
     tagline: "A screen locker with password and fingerprint support.",
     summary:
       "A screen locker for X11 and Wayland: your wallpaper with a large clock, unlocked " +
@@ -657,6 +676,8 @@ quote_command = [ "tyquote" "today" ];`,
   },
   {
     name: "tyquote",
+    desktop: "Personal quotes and lock-screen text",
+    inspirations: [project("fortune-mod", "https://github.com/shlomif/fortune-mod", "printing a random quotation")],
     tagline: "Your quotes, on every machine.",
     summary:
       "A personal quote collection stored as plain JSON files. Add a thought, pick one at random, " +
@@ -710,6 +731,8 @@ programs.tylock = {
   },
   {
     name: "tytts",
+    desktop: "Text-to-speech and audio playback",
+    inspirations: [project("Pocket TTS", "https://github.com/kyutai-labs/pocket-tts", "local speech generation"), project("Piper", "https://github.com/OHF-Voice/piper1-gpl", "command-line neural speech synthesis")],
     tagline: "Speak text with a local voice.",
     summary:
       "Read text aloud with Pocket TTS, Zonos3-Mini, Kokoro, Piper, or Qwen3-TTS. Clone recordings with Zonos or Qwen, or choose preset voices. " +

@@ -46,25 +46,22 @@ cargo run -p tyboard -- run`;
   </nav>
 
   <h2>How they fit your desktop</h2>
-  <ul class="plain">
-    <li>There's no telemetry or separate account to create. Tools that use online services, like tyci, need those services' accounts and a connection.</li>
-    <li>The apps are written in native Rust and don't use Electron.</li>
-    <li>Each tool has a YAML config file you can keep in your dotfiles.</li>
-    <li>One Nix flake provides reproducible packages and Home Manager modules.</li>
-    <li>You can review the <RouterLink to="/deps">dependencies and their licenses</RouterLink>.</li>
-  </ul>
-
-  <h2>Tools</h2>
   <ul class="tools">
     <li v-for="t in tools" :key="t.name">
       <h3>
         <ToolIcon :name="t.name" />
-        <RouterLink :to="`/${t.name}`">{{ t.name }}</RouterLink>
+        {{ t.desktop }} — <RouterLink :to="`/${t.name}`">{{ t.name }}</RouterLink>
       </h3>
-      <p class="tagline">{{ t.tagline }}</p>
-      <p>{{ t.summary }}</p>
+      <p>{{ t.tagline }}</p>
     </li>
   </ul>
+
+  <h2>Inspired by</h2>
+  <p>
+    <template v-for="(credit, i) in tools.flatMap(t => t.inspirations)" :key="credit.url">
+      <template v-if="i"> · </template><a :href="credit.url" :title="credit.role">{{ credit.name }}</a>
+    </template>
+  </p>
 
   <h2>Wayland</h2>
   <p>

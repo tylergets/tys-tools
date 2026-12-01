@@ -29,22 +29,6 @@ watch(() => props.name, () => { configFormat.value = "nix"; });
     </ul>
     <p class="muted">The Nix package puts runtime tools on <code>PATH</code> for you.</p>
 
-    <template v-if="tool.services">
-      <h2>D-Bus and desktop services</h2>
-      <div class="table">
-        <table>
-          <thead><tr><th>Service</th><th>Bus or connection</th><th>How it’s used</th></tr></thead>
-          <tbody>
-            <tr v-for="service in tool.services" :key="service.name">
-              <th scope="row">{{ service.name }}</th>
-              <td>{{ service.bus }}<template v-if="service.endpoint"><br><code>{{ service.endpoint }}</code></template></td>
-              <td>{{ service.role }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </template>
-
     <template v-if="tool.wayland">
       <h2>On Wayland</h2>
       <p>{{ tool.wayland }}</p>
