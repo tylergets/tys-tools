@@ -45,14 +45,22 @@ cargo run -p tyboard -- run`;
     <span class="tray-clock" aria-hidden="true">Nov 11&nbsp; 11:28 PM</span>
   </nav>
 
-  <h2>How they fit your desktop</h2>
+  <h2>Tools</h2>
   <ul class="tools">
     <li v-for="t in tools" :key="t.name">
       <h3>
         <ToolIcon :name="t.name" />
-        {{ t.desktop }} — <RouterLink :to="`/${t.name}`">{{ t.name }}</RouterLink>
+        <RouterLink :to="`/${t.name}`">{{ t.name }}</RouterLink>
       </h3>
-      <p>{{ t.tagline }}</p>
+      <p class="tagline">{{ t.tagline }}</p>
+      <p>{{ t.summary }}</p>
+    </li>
+  </ul>
+
+  <h2>How they fit your desktop</h2>
+  <ul class="plain">
+    <li v-for="t in tools" :key="t.name">
+      {{ t.desktop }} — <RouterLink :to="`/${t.name}`">{{ t.name }}</RouterLink>
     </li>
   </ul>
 
