@@ -271,19 +271,19 @@
     "scene": "tyusb",
     "theme": "Adwaita:dark",
     "font": "DejaVu Sans 11",
-    "sha256": "30b99f128e9bcad2f070fc40eefda3f880a9933e09b5dad4949bc475fb7c963b",
+    "sha256": "008f62a081462c7862e0a9d9e24980bb0a632b84094b78037cf135204f35da18",
     "tool": "tyusb",
     "caption": "USB device authorization"
   },
   "tyusb-tree": {
     "version": "tyusb 0.13.0",
-    "width": 856,
-    "height": 519,
+    "width": 868,
+    "height": 531,
     "framing": "content",
     "scene": "tyusb-tree",
     "theme": "Adwaita:dark",
     "font": "DejaVu Sans 11",
-    "sha256": "682e8a6162ffca56ba8302cddf38cfd75fb0d6fa903e2e171821b37241314f29",
+    "sha256": "4e5e5829783d8b064ea9957656ed6b6753c597fe9add4effa8ef8781be20d63a",
     "tool": "tyusb",
     "caption": "USB controllers, hubs and attached devices"
   },
@@ -295,7 +295,7 @@
     "scene": "tyusb-tray",
     "theme": "Adwaita:dark",
     "font": "DejaVu Sans 11",
-    "sha256": "e9283188a2d88651ed482ec925ae41782ff33632788b1c91812dd78d0a0e525c",
+    "sha256": "1f9262e810fc4a970c31e1ab3f80e6ac1bfc1f580d735b0fd05787de6371a39d",
     "tool": "tyusb",
     "caption": "USB device decisions in the tray"
   }

@@ -7,6 +7,8 @@ pub struct Usb {
     pub product: String,
     pub serial: String,
     pub port: String,
+    hash: String,
+    parent_hash: String,
     pub status: &'static str,
     pub icon: &'static str,
 }
@@ -91,6 +93,8 @@ impl Usb {
             product: value("id"),
             serial: value("serial"),
             port: value("via-port"),
+            hash: value("hash"),
+            parent_hash: value("parent-hash"),
             status,
             icon: match class {
                 "03:01:01" => "input-keyboard-symbolic",
@@ -121,6 +125,26 @@ impl Usb {
     }
 }
 
+/// The graphical tree remembers disconnected devices at their last port. A
+/// replug may have a new USBGuard ID, while a different device may reuse a port.
+pub fn remember_snapshot(history: &mut Vec<Usb>, connected: &[Usb]) {
+    history.retain_mut(|old| {
+        let present = connected.iter().any(|new| {
+            old.raw.0 == new.raw.0
+                || (!old.port.is_empty()
+                    && old.port == new.port
+                    && old.hash == new.hash
+                    && old.product == new.product
+                    && old.serial == new.serial
+                    && old.name == new.name)
+        });
+        old.status = "Removed";
+        !present
+    });
+    // Live parents come last at a shared port, so they own new descendants.
+    history.extend_from_slice(connected);
+}
+
 pub struct Row<'a> {
     pub device: Option<&'a Usb>,
     pub parent: Option<usize>,
@@ -138,6 +162,7 @@ pub fn tree(devices: &[Usb]) -> Vec<Row<'_>> {
     sorted.sort_by(|a, b| a.0.cmp(&b.0));
     let mut rows = Vec::new();
     let mut paths = std::collections::BTreeMap::new();
+    let mut parents_by_hash = std::collections::BTreeMap::new();
     for (route, device) in sorted {
         let mut parent = None;
         for len in 1..route.len() {
@@ -162,6 +187,16 @@ pub fn tree(devices: &[Usb]) -> Vec<Row<'_>> {
                 rows.len() - 1
             });
             parent = Some(*index);
+        }
+        if let Some((_, parent_route)) = route.split_last() {
+            if let Some(index) =
+                parents_by_hash.get(&(parent_route.to_vec(), device.parent_hash.as_str()))
+            {
+                parent = Some(*index);
+            }
+        }
+        if !device.hash.is_empty() {
+            parents_by_hash.insert((route.clone(), device.hash.as_str()), rows.len());
         }
         paths.insert(route, rows.len());
         rows.push(Row {
@@ -216,6 +251,21 @@ pub fn print_tree(devices: &[Usb]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn unplug_and_replug_at_a_reused_port() {
+        let ssd = Usb::parse((42, r#"allow name "SSD" hash "a" via-port "2-1""#.into()));
+        let stick = Usb::parse((43, r#"allow name "SSD" hash "b" via-port "2-1""#.into()));
+        let mut history = vec![ssd.clone()];
+        remember_snapshot(&mut history, &[]);
+        remember_snapshot(&mut history, std::slice::from_ref(&stick));
+        assert_eq!(history[0].status, "Removed");
+        assert_eq!(history[1], stick);
+        let replugged = Usb::parse((44, ssd.raw.1));
+        remember_snapshot(&mut history, std::slice::from_ref(&replugged));
+        assert_eq!(history.len(), 2);
+        assert_eq!((history[0].raw.0, history[0].status), (43, "Removed"));
+        assert_eq!(history[1], replugged);
+    }
     #[test]
     fn out_of_order_devices_share_their_physical_hubs() {
         let devices = [(1, "2-10.4"), (2, "2-2"), (3, "usb2"), (4, "2-10.3")]

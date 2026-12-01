@@ -12,6 +12,7 @@ export const tools = [
     features: [
       "Allow once, always allow, or always block an unknown USB device",
       "Change device policy directly in the tray, in the expandable USB port tree, or from the CLI",
+      "Unplugged devices stay in the graphical tree as red, struck-through rows marked Removed",
       "Automount eligible removable volumes after authorization",
       "Open, mount, unmount, eject or power off drives from their tray submenus",
     ],
@@ -19,7 +20,7 @@ export const tools = [
       "USBGuard daemon and D-Bus bridge, permission to list devices and apply device policy, and a writable rule file for permanent decisions",
       "GVfs with its UDisks2 volume monitor, UDisks2, and a file manager for Open",
     ],
-    wayland: "GTK windows on X11 or Wayland; the tray needs a StatusNotifier host.",
+    wayland: "GTK windows on X11 or Wayland; the tray needs a StatusNotifier host. To float the device and drive windows in Sway, match the tyusb app ID.",
     usage: `tyusb run      # prompts, automount and tray
 tyusb devices  # print the USB tree and device IDs
 tyusb approve 42 --permanent

@@ -15,6 +15,13 @@ Devices matching existing rules do not prompt.
 | `tyusb gui` (or `tyusb`) | Open the live, expandable device table. Select a device to change its policy. |
 | `tyusb drives` | Open the removable-drives window without starting an automounter. |
 
+In the graphical tree, unplugged devices stay at their last port with a red
+strikethrough and **Removed** status. Reconnecting the same device at that
+port restores its live row. This history is kept in memory.
+
+Both manager windows request floating dialog placement on X11. On Sway,
+use `for_window [app_id="^tyusb$"] floating enable`.
+
 Use a device's tray submenu to allow or block it directly. Blocked devices
 appear at the top level. Each removable volume has its own menu of available
 operations, so opening the drives window is optional. `devices`, `approve` and

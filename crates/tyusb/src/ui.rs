@@ -84,6 +84,7 @@ pub struct Table {
     subtitle: gtk::Label,
     view: gtk::TreeView,
     store: gtk::TreeStore,
+    history: Vec<Usb>,
     owner: std::rc::Rc<std::cell::RefCell<String>>,
 }
 
@@ -94,6 +95,7 @@ const PORT: u32 = 3;
 const ICON: u32 = 4;
 const ID: u32 = 5;
 const RULE: u32 = 6;
+const REMOVED: u32 = 7;
 
 fn text(model: &gtk::TreeModel, iter: &gtk::TreeIter, column: u32) -> String {
     model.value(iter, column as i32).get().unwrap_or_default()
@@ -108,12 +110,9 @@ fn device_id(model: &gtk::TreeModel, iter: &gtk::TreeIter) -> u32 {
 
 impl Table {
     pub fn new(tx: &Sender) -> Self {
-        let window = gtk::Window::builder()
-            .title("USB devices")
-            .icon_name("tyusb")
-            .default_width(840)
-            .default_height(480)
-            .build();
+        let window = ty_common::overlay::managed_dialog("USB devices");
+        window.set_icon_name(Some("tyusb"));
+        window.set_default_size(840, 480);
         let content = gtk::Box::new(gtk::Orientation::Vertical, 14);
         content.set_margin(18);
         let (header, subtitle) = heading(
@@ -130,8 +129,9 @@ impl Table {
         });
         header.pack_end(&refresh, false, false, 0);
         content.add(&header);
-        let mut types = vec![String::static_type(); 7];
+        let mut types = vec![String::static_type(); 8];
         types[ID as usize] = u32::static_type();
+        types[REMOVED as usize] = bool::static_type();
         let store = gtk::TreeStore::new(&types);
         let view = gtk::TreeView::with_model(&store);
         view.set_enable_tree_lines(true);
@@ -153,6 +153,11 @@ impl Table {
             }
             CellLayoutExt::pack_start(&col, &cell, true);
             CellLayoutExt::add_attribute(&col, &cell, "text", index as i32);
+            cell.set_foreground(Some(ty_common::icons::ATTENTION_COLOR));
+            CellLayoutExt::add_attribute(&col, &cell, "foreground-set", REMOVED as i32);
+            if index != STATUS as usize {
+                CellLayoutExt::add_attribute(&col, &cell, "strikethrough", REMOVED as i32);
+            }
             view.append_column(&col);
         }
         let scroll = gtk::ScrolledWindow::builder()
@@ -196,11 +201,12 @@ impl Table {
             subtitle,
             view,
             store,
+            history: Vec::new(),
             owner,
         }
     }
 
-    pub fn update(&self, owner: &str, devices: &[Usb], error: Option<&str>) {
+    pub fn update(&mut self, owner: &str, devices: &[Usb], error: Option<&str>) {
         // Keep collapsed hubs and selection across hotplug, but not a bridge restart.
         let mut collapsed = HashSet::new();
         let selected = if *self.owner.borrow() == owner {
@@ -215,6 +221,7 @@ impl Table {
                 .selected()
                 .map(|(m, i)| device_id(&m, &i))
         } else {
+            self.history.clear();
             None
         };
         self.owner.replace(owner.to_owned());
@@ -226,8 +233,15 @@ impl Table {
             }));
         let mut iters = Vec::new();
         let mut select = None;
-        for row in super::device::tree(devices) {
+        // A failed list request isn't an unplug event. Keep history for recovery
+        // but don't present stale devices as actionable while USBGuard is down.
+        if error.is_some() {
+            return;
+        }
+        super::device::remember_snapshot(&mut self.history, devices);
+        for row in super::device::tree(&self.history) {
             let d = row.device;
+            let removed = d.is_some_and(|d| d.status == "Removed");
             let iter = self.store.insert_with_values(
                 row.parent.map(|p| &iters[p]),
                 None,
@@ -238,7 +252,11 @@ impl Table {
                     (PORT, &row.port),
                     (ICON, &d.map_or("network-wired-symbolic", |d| d.icon)),
                     (ID, &d.map_or(0, |d| d.raw.0)),
-                    (RULE, &d.map_or("", |d| d.raw.1.as_str())),
+                    (
+                        RULE,
+                        &d.filter(|_| !removed).map_or("", |d| d.raw.1.as_str()),
+                    ),
+                    (REMOVED, &removed),
                 ],
             );
             iters.push(iter);

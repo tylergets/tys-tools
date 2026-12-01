@@ -140,11 +140,9 @@ pub fn on_change(monitor: &gio::VolumeMonitor, callback: impl Fn(&gio::VolumeMon
 }
 
 pub fn window(monitor: &gio::VolumeMonitor) -> gtk::Window {
-    let window = gtk::Window::builder()
-        .title("Removable drives")
-        .icon_name("tyusb")
-        .default_width(560)
-        .build();
+    let window = ty_common::overlay::managed_dialog("Removable drives");
+    window.set_icon_name(Some("tyusb"));
+    window.set_default_size(560, -1);
     let rows = gtk::Box::new(gtk::Orientation::Vertical, 14);
     rows.set_margin(18);
     window.add(&rows);

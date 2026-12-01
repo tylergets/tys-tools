@@ -698,8 +698,7 @@ pub fn dim_screen(namespace: &str, alpha: f64) -> Dim {
 /// dialog-type toplevel, which window managers float, center on the screen and focus. Not
 /// shown yet.
 pub fn dialog_window(namespace: &str, title: &str) -> gtk::Window {
-    let window = gtk::Window::new(gtk::WindowType::Toplevel);
-    window.set_title(title);
+    let window = managed_dialog(title);
     window.set_resizable(false);
     if floating_is_layer() {
         window.init_layer_shell();
@@ -708,7 +707,6 @@ pub fn dialog_window(namespace: &str, title: &str) -> gtk::Window {
         window.set_keyboard_mode(KeyboardMode::Exclusive);
         // No anchors: the compositor centers the surface on its monitor.
     } else {
-        window.set_type_hint(gdk::WindowTypeHint::Dialog);
         window.set_position(gtk::WindowPosition::Center);
         window.set_keep_above(true);
         // Follows workspace switches.
@@ -716,4 +714,14 @@ pub fn dialog_window(namespace: &str, title: &str) -> gtk::Window {
         window.set_urgency_hint(true);
     }
     window
+}
+
+/// A normal, resizable dialog that asks the window manager to float it. Unlike
+/// `dialog_window`, it stays on its workspace and does not request exclusive focus.
+pub fn managed_dialog(title: &str) -> gtk::Window {
+    gtk::Window::builder()
+        .title(title)
+        .role("pop-up")
+        .type_hint(gdk::WindowTypeHint::Dialog)
+        .build()
 }

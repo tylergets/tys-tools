@@ -67,7 +67,7 @@ enum Choice {
     Allow,
 }
 impl Choice {
-    const ALL: [Self; 3] = [Self::Block, Self::Once, Self::Allow];
+    const ALL: [Self; 3] = [Self::Block, Self::Allow, Self::Once];
     fn label(self) -> &'static str {
         match self {
             Self::Block => "Always block",
@@ -217,6 +217,7 @@ fn watch(bus: &gio::DBusConnection, proxy: &gio::DBusProxy, daemon: bool, tx: &S
 }
 
 fn main() -> Result<()> {
+    glib::set_prgname(Some("tyusb"));
     let cli = Cli::parse();
     let config = ty_common::config::load::<Config>("tyusb", cli.config)?.config;
     if matches!(cli.command, Some(Command::Drives)) {
@@ -277,7 +278,7 @@ fn main() -> Result<()> {
         .then(|| ty_common::lock::InstanceLock::acquire("tyusb"))
         .transpose()?;
     let (tx, rx) = tray::channel();
-    let table = ui::Table::new(&tx);
+    let mut table = ui::Table::new(&tx);
     let mut volumes = menu::Volumes::default();
     let mut drives = None;
     let mut applet = None;

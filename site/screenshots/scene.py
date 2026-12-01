@@ -171,14 +171,21 @@ def open_submenu(menu, prefix):
 if tool == "tyusb":
     class USBGuard(dbus.service.Object):
         rule = 'block id 1234:5678 name "Portable SSD" via-port "2-1.3" with-interface 08:06:50'
+        camera_connected = True
 
         @dbus.service.method("org.usbguard.Devices1", in_signature="s", out_signature="a(us)")
         def listDevices(self, query):
-            return [(42, self.rule),
+            devices = [(42, self.rule),
                     (10, 'allow id 1d6b:0003 name "USB 3 root hub" via-port "usb2" with-interface 09:00:03'),
                     (21, 'allow id 1234:0001 name "Desktop dock" via-port "2-1" with-interface 09:00:03'),
-                    (28, 'allow id 1234:0002 name "Mechanical keyboard" via-port "2-1.2" with-interface 03:01:01'),
-                    (31, 'allow id 1234:0003 name "Webcam" via-port "2-2" with-interface 0e:01:00')]
+                    (28, 'allow id 1234:0002 name "Mechanical keyboard" via-port "2-1.2" with-interface 03:01:01')]
+            if self.camera_connected:
+                devices.append((31, 'allow id 1234:0003 name "Webcam" via-port "2-2" with-interface 0e:01:00'))
+            return devices
+
+        @dbus.service.signal("org.usbguard.Devices1", signature="uuusa{ss}")
+        def DevicePresenceChanged(self, device, event, target, rule, attributes):
+            pass
 
         @dbus.service.signal("org.usbguard.Devices1", signature="uusua{ss}")
         def DevicePolicyApplied(self, device, target, rule, rule_id, attributes):
@@ -189,6 +196,9 @@ if tool == "tyusb":
     app = launch(tool, "gui" if scene == "tyusb-tree" else "run")
     if scene == "tyusb-tree":
         pump(2)
+        guard.camera_connected = False
+        guard.DevicePresenceChanged(31, 3, 0, "", {})
+        pump(1)
     else:
         wait_for(lambda: watcher.items, "USBGuard listener")
         if scene == "tyusb-tray":
