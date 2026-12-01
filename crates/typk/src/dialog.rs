@@ -20,6 +20,7 @@ use gtk::gdk_pixbuf::Pixbuf;
 use gtk::glib::{self, ControlFlow};
 use gtk::prelude::*;
 use gtk::{cairo, gdk, pango};
+use ty_common::dialog::{self, dim_label, wrapped_label};
 use ty_common::fingerprint;
 use ty_common::icons::ATTENTION_COLOR;
 use ty_common::overlay;
@@ -40,8 +41,6 @@ const HIDDEN_DETAILS: &[&str] = &[
     "polkit.message",
     "polkit.icon_name",
 ];
-const WIDTH: i32 = 420;
-const WRAP_CHARS: i32 = 44;
 /// Header icon size, logical px.
 const ICON_PX: i32 = 48;
 /// How dark `dim_screen` makes the rest of the screen.
@@ -243,40 +242,28 @@ impl Prompt {
         let dim = config
             .dim_screen
             .then(|| overlay::dim_screen(APP_NAME, DIM_ALPHA));
-        let window = overlay::dialog_window(APP_NAME, "Authentication required");
-        let content = gtk::Box::new(gtk::Orientation::Vertical, 12);
-        content.set_margin(18);
-        content.set_size_request(WIDTH, -1);
-        window.add(&content);
-
-        // Icon, title and the reason.
-        let header = gtk::Box::new(gtk::Orientation::Horizontal, 14);
         let icon = header_icon(asking.app.as_ref(), &request.icon_name);
-        icon.set_valign(gtk::Align::Start);
-        header.pack_start(&icon, false, false, 0);
-        let text = gtk::Box::new(gtk::Orientation::Vertical, 4);
-        // The asking program is the headline when we know it.
-        let title = gtk::Label::new(None);
         let headline = asking
             .app
             .as_ref()
             .map_or("Authentication required", |app| app.name.as_str());
-        title.set_markup(&format!(
-            "<b><big>{}</big></b>",
-            glib::markup_escape_text(headline)
-        ));
-        title.set_xalign(0.0);
-        text.pack_start(&title, false, false, 0);
-        let message = wrapped_label(&request.message);
-        text.pack_start(&message, false, false, 0);
+        let dialog::Prompt {
+            window,
+            content,
+            heading,
+        } = dialog::Prompt::new(
+            APP_NAME,
+            "Authentication required",
+            &icon,
+            headline,
+            &request.message,
+        );
         // What `typk verify --reason` said.
         if let Some(reason) = &asking.reason {
             let reason = wrapped_label(reason);
             reason.set_attributes(Some(&italic()));
-            text.pack_start(&reason, false, false, 0);
+            heading.text.pack_start(&reason, false, false, 0);
         }
-        header.pack_start(&text, true, true, 0);
-        content.pack_start(&header, false, false, 0);
 
         // Who.
         let who_row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
@@ -337,7 +324,7 @@ impl Prompt {
             content.pack_start(&expander, false, false, 0);
         }
 
-        let buttons = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        let buttons = dialog::actions();
         let use_password = gtk::Button::with_label("Use password");
         use_password.set_no_show_all(true);
         use_password.set_relief(gtk::ReliefStyle::None);
@@ -840,43 +827,17 @@ fn italic() -> pango::AttrList {
     attrs
 }
 
-fn wrapped_label(text: &str) -> gtk::Label {
-    let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.set_line_wrap(true);
-    label.set_line_wrap_mode(pango::WrapMode::WordChar);
-    label.set_max_width_chars(WRAP_CHARS);
-    label
-}
-
-fn dim_label(text: &str) -> gtk::Label {
-    let label = gtk::Label::new(Some(text));
-    label.set_xalign(0.0);
-    label.style_context().add_class("dim-label");
-    label
-}
-
 /// The action id and polkit's details, as `key: value` rows.
 fn details_grid(request: &Request) -> gtk::Grid {
-    let grid = gtk::Grid::new();
-    grid.set_row_spacing(4);
-    grid.set_column_spacing(10);
-    grid.set_margin_top(6);
-    let mut row = 0;
-    let mut add = |key: &str, value: &str| {
-        grid.attach(&dim_label(key), 0, row, 1, 1);
-        let value = wrapped_label(value);
-        value.set_selectable(true);
-        grid.attach(&value, 1, row, 1, 1);
-        row += 1;
-    };
-    add("Action", &request.action_id);
-    for (key, value) in &request.details {
-        if !HIDDEN_DETAILS.contains(&key.as_str()) {
-            add(key, value);
-        }
-    }
-    grid
+    dialog::details(
+        std::iter::once(("Action", request.action_id.as_str())).chain(
+            request
+                .details
+                .iter()
+                .filter(|(k, _)| !HIDDEN_DETAILS.contains(&k.as_str()))
+                .map(|(k, v)| (k.as_str(), v.as_str())),
+        ),
+    )
 }
 
 #[cfg(test)]

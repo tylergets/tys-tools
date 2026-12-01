@@ -1,5 +1,7 @@
 {
   "tyusb": { "tool": "tyusb", "caption": "USB device authorization" },
+  "tyusb-tree": { "tool": "tyusb", "caption": "USB controllers, hubs and attached devices" },
+  "tyusb-tray": { "tool": "tyusb", "caption": "USB device decisions in the tray" },
   "tybat": { "tool": "tybat", "caption": "Critical battery countdown" },
   "tybat-tray": { "tool": "tybat", "caption": "Device batteries and charge limit" },
   "tynotif": { "tool": "tynotif", "caption": "Notifications and progress" },

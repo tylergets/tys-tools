@@ -170,11 +170,15 @@ def open_submenu(menu, prefix):
 
 if tool == "tyusb":
     class USBGuard(dbus.service.Object):
-        rule = 'block id 1234:5678 name "Portable SSD" via-port "2-1"'
+        rule = 'block id 1234:5678 name "Portable SSD" via-port "2-1.3" with-interface 08:06:50'
 
         @dbus.service.method("org.usbguard.Devices1", in_signature="s", out_signature="a(us)")
         def listDevices(self, query):
-            return [(42, self.rule)]
+            return [(42, self.rule),
+                    (10, 'allow id 1d6b:0003 name "USB 3 root hub" via-port "usb2" with-interface 09:00:03'),
+                    (21, 'allow id 1234:0001 name "Desktop dock" via-port "2-1" with-interface 09:00:03'),
+                    (28, 'allow id 1234:0002 name "Mechanical keyboard" via-port "2-1.2" with-interface 03:01:01'),
+                    (31, 'allow id 1234:0003 name "Webcam" via-port "2-2" with-interface 0e:01:00')]
 
         @dbus.service.signal("org.usbguard.Devices1", signature="uusua{ss}")
         def DevicePolicyApplied(self, device, target, rule, rule_id, attributes):
@@ -182,11 +186,17 @@ if tool == "tyusb":
 
     name = dbus.service.BusName("org.usbguard1", bus)
     guard = USBGuard(name, "/org/usbguard1/Devices")
-    app = launch(tool, "run")
-    wait_for(lambda: watcher.items, "USBGuard listener")
-    guard.DevicePolicyApplied(42, 1, guard.rule, 0xfffffffe,
-                              {"id": "1234:5678", "name": "Portable SSD", "via-port": "2-1"})
-    pump(1)
+    app = launch(tool, "gui" if scene == "tyusb-tree" else "run")
+    if scene == "tyusb-tree":
+        pump(2)
+    else:
+        wait_for(lambda: watcher.items, "USBGuard listener")
+        if scene == "tyusb-tray":
+            menu = tray_menu()
+            open_submenu(menu, "Portable SSD")
+        else:
+            guard.DevicePolicyApplied(42, 1, guard.rule, 0xfffffffe, {"with-interface": "08:06:50"})
+            pump(1)
 elif scene == "tybat-tray":
     class Device(dbus.service.Object):
         def __init__(self, index, model, percent, laptop):

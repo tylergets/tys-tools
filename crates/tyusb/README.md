@@ -10,8 +10,15 @@ Devices matching existing rules do not prompt.
 | Command | Purpose |
 | --- | --- |
 | `tyusb run` | Start the tray, USBGuard listener and removable-volume automounter. |
-| `tyusb devices` (or `tyusb`) | Review connected USB devices, including ones plugged in before login. |
+| `tyusb devices` | Print the physical USB tree with USBGuard IDs, authorization states, vendor/product IDs and ports. |
+| `tyusb approve ID` / `tyusb deny ID` | Allow or block this connection. Add `--permanent` (`-p`) to remember it. `allow` and `block` are aliases. |
+| `tyusb gui` (or `tyusb`) | Open the live, expandable device table. Select a device to change its policy. |
 | `tyusb drives` | Open the removable-drives window without starting an automounter. |
+
+Use a device's tray submenu to allow or block it directly. Blocked devices
+appear at the top level. Each removable volume has its own menu of available
+operations, so opening the drives window is optional. `devices`, `approve` and
+`deny` also work without a graphical session; USBGuard permissions still apply.
 
 Once an authorized storage device exposes a volume, tyusb uses the desktop's
 GVfs/UDisks2 backend to mount it. The drives window offers Mount, Open,

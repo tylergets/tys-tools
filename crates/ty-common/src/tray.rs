@@ -78,6 +78,10 @@ pub enum IconState {
 /// Shared action icons keep the same meaning across all applets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MenuIcon {
+    Drive,
+    Eject,
+    Allow,
+    Block,
     Screen,
     Window,
     Region,
@@ -111,8 +115,12 @@ pub enum MenuIcon {
 }
 
 impl MenuIcon {
-    fn name(self) -> &'static str {
+    pub fn name(self) -> &'static str {
         match self {
+            Self::Drive => "drive-removable-media-symbolic",
+            Self::Eject => "media-eject-symbolic",
+            Self::Allow => "changes-allow-symbolic",
+            Self::Block => "changes-prevent-symbolic",
             Self::Screen => "video-display-symbolic",
             Self::Window => "window-new-symbolic",
             Self::Region => "edit-select-all-symbolic",

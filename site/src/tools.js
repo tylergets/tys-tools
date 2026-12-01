@@ -11,9 +11,9 @@ export const tools = [
     summary: "A USBGuard decision popup and a UDisks2-backed removable-drive tray for Linux.",
     features: [
       "Allow once, always allow, or always block an unknown USB device",
-      "Review connected devices and change USBGuard policy",
+      "Change device policy directly in the tray, in the expandable USB port tree, or from the CLI",
       "Automount eligible removable volumes after authorization",
-      "Open, mount, unmount, eject or power off drives from the desktop",
+      "Open, mount, unmount, eject or power off drives from their tray submenus",
     ],
     requirements: [
       "USBGuard daemon and D-Bus bridge, permission to list devices and apply device policy, and a writable rule file for permanent decisions",
@@ -21,7 +21,10 @@ export const tools = [
     ],
     wayland: "GTK windows on X11 or Wayland; the tray needs a StatusNotifier host.",
     usage: `tyusb run      # prompts, automount and tray
-tyusb devices  # review USBGuard decisions
+tyusb devices  # print the USB tree and device IDs
+tyusb approve 42 --permanent
+tyusb deny 42  # this connection only
+tyusb gui      # expandable device table
 tyusb drives   # manage removable volumes`,
     config: `automount: true`,
     nixSettings: `automount = true;`,

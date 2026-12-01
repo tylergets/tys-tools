@@ -132,14 +132,14 @@
     "caption": "Builds and pull requests"
   },
   "typk": {
-    "version": "typk 0.12.1",
+    "version": "typk 0.13.0",
     "width": 484,
-    "height": 317,
+    "height": 327,
     "framing": "content",
     "scene": "typk",
     "theme": "Adwaita:dark",
     "font": "DejaVu Sans 11",
-    "sha256": "fdedffce201dde2e3b19e8fac755307d2ba29f5d70ec3c148507a4588dd96d59",
+    "sha256": "360cc0c6ca048ef25ff55f435a2a88d760310e4a0d1b4cc832d8eaaf561b9447",
     "tool": "typk",
     "caption": "Authentication prompt"
   },
@@ -265,14 +265,38 @@
   },
   "tyusb": {
     "version": "tyusb 0.13.0",
-    "width": 544,
-    "height": 203,
+    "width": 568,
+    "height": 280,
     "framing": "content",
     "scene": "tyusb",
     "theme": "Adwaita:dark",
     "font": "DejaVu Sans 11",
-    "sha256": "06ff132c866ffc405c9a0cf4aba980dcc22a4673571e7b5dc011532f9d5259ee",
+    "sha256": "30b99f128e9bcad2f070fc40eefda3f880a9933e09b5dad4949bc475fb7c963b",
     "tool": "tyusb",
     "caption": "USB device authorization"
+  },
+  "tyusb-tree": {
+    "version": "tyusb 0.13.0",
+    "width": 856,
+    "height": 519,
+    "framing": "content",
+    "scene": "tyusb-tree",
+    "theme": "Adwaita:dark",
+    "font": "DejaVu Sans 11",
+    "sha256": "682e8a6162ffca56ba8302cddf38cfd75fb0d6fa903e2e171821b37241314f29",
+    "tool": "tyusb",
+    "caption": "USB controllers, hubs and attached devices"
+  },
+  "tyusb-tray": {
+    "version": "tyusb 0.13.0",
+    "width": 488,
+    "height": 216,
+    "framing": "content",
+    "scene": "tyusb-tray",
+    "theme": "Adwaita:dark",
+    "font": "DejaVu Sans 11",
+    "sha256": "e9283188a2d88651ed482ec925ae41782ff33632788b1c91812dd78d0a0e525c",
+    "tool": "tyusb",
+    "caption": "USB device decisions in the tray"
   }
 }

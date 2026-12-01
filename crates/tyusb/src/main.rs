@@ -1,19 +1,21 @@
+mod device;
+mod menu;
 mod storage;
-
-use std::{collections::HashMap, path::PathBuf};
+mod ui;
 
 use anyhow::{ensure, Context, Result};
 use clap::{Parser, Subcommand};
-use gtk::{gio, glib, prelude::*, ResponseType};
+use device::Usb;
+use gtk::{gio, glib, prelude::*};
+use std::{collections::HashMap, path::PathBuf};
+use ty_common::tray::{self, MenuIcon};
 
 const SERVICE: &str = "org.usbguard1";
 const PATH: &str = "/org/usbguard1/Devices";
 const INTERFACE: &str = "org.usbguard.Devices1";
-// USBGuard's Rule::ImplicitID: no configured rule matched.
 const IMPLICIT_RULE: u32 = u32::MAX - 1;
-const ALLOW: u32 = 0;
-const BLOCK: u32 = 1;
 type Device = (u32, String);
+type Sender = tray::Sender<Action>;
 
 #[derive(Parser)]
 #[command(version, about)]
@@ -23,27 +25,77 @@ struct Cli {
     #[command(subcommand)]
     command: Option<Command>,
 }
-
 #[derive(Subcommand)]
 enum Command {
-    /// Prompt when USBGuard blocks an unknown device.
+    /// Watch USBGuard and manage removable storage from the tray.
     Run,
-    /// Review connected devices.
+    /// Print the USB device tree and USBGuard IDs.
     Devices,
+    /// Open the graphical USB device tree.
+    Gui,
+    /// Authorize a connected device by USBGuard ID.
+    #[command(visible_alias = "allow")]
+    Approve(DeviceArgs),
+    /// Block a connected device by USBGuard ID.
+    #[command(visible_alias = "block")]
+    Deny(DeviceArgs),
     /// Mount, open, unmount or eject removable storage.
     Drives,
 }
-
+#[derive(clap::Args)]
+struct DeviceArgs {
+    id: u32,
+    /// Save the decision for future connections.
+    #[arg(short = 'p', long)]
+    permanent: bool,
+}
 #[derive(serde::Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct Config {
     automount: bool,
 }
-
 impl Default for Config {
     fn default() -> Self {
         Self { automount: true }
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Choice {
+    Block,
+    Once,
+    Allow,
+}
+impl Choice {
+    const ALL: [Self; 3] = [Self::Block, Self::Once, Self::Allow];
+    fn label(self) -> &'static str {
+        match self {
+            Self::Block => "Always block",
+            Self::Once => "Allow once",
+            Self::Allow => "Always allow",
+        }
+    }
+    fn menu_icon(self) -> MenuIcon {
+        match self {
+            Self::Block => MenuIcon::Block,
+            Self::Once => MenuIcon::Timer,
+            Self::Allow => MenuIcon::Allow,
+        }
+    }
+    fn icon(self) -> &'static str {
+        self.menu_icon().name()
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+enum Action {
+    ShowTree,
+    ShowDrives,
+    Refresh,
+    DrivesChanged,
+    Loaded(String, Result<Vec<Device>, String>),
+    Policy(String, Device, Choice),
+    Volume(u64, storage::Op),
 }
 
 fn call(
@@ -64,24 +116,20 @@ fn call(
         gio::Cancellable::NONE,
     )?)
 }
-
 fn devices(bus: &gio::DBusConnection, owner: &str) -> Result<Vec<Device>> {
     let reply = call(bus, owner, "listDevices", ("match",).to_variant())?;
-    let (devices,) = reply
+    Ok(reply
         .get::<(Vec<Device>,)>()
-        .context("Invalid USBGuard device list")?;
-    Ok(devices)
+        .context("Invalid USBGuard device list")?
+        .0)
 }
-
 fn apply(
     bus: &gio::DBusConnection,
     owner: &str,
     device: &Device,
-    target: u32,
+    allow: bool,
     permanent: bool,
 ) -> Result<()> {
-    // A prompt can outlive a device or a policy change. Re-read from the same
-    // bridge instance before acting on its numeric device ID.
     ensure!(
         devices(bus, owner)?.contains(device),
         "Device disconnected or changed"
@@ -90,11 +138,10 @@ fn apply(
         bus,
         owner,
         "applyDevicePolicy",
-        (device.0, target, permanent).to_variant(),
+        (device.0, u32::from(!allow), permanent).to_variant(),
     )?;
     Ok(())
 }
-
 fn error_dialog(error: anyhow::Error) {
     let dialog = gtk::MessageDialog::builder()
         .title("tyusb")
@@ -103,150 +150,86 @@ fn error_dialog(error: anyhow::Error) {
         .secondary_text(format!("{error:#}"))
         .buttons(gtk::ButtonsType::Close)
         .build();
-    dialog.connect_response(|dialog, _| dialog.close());
+    dialog.connect_response(|d, _| d.close());
     dialog.show();
 }
 
-fn policy_dialog(title: &str, detail: &str) -> gtk::MessageDialog {
-    let dialog = gtk::MessageDialog::builder()
-        .title("tyusb")
-        .text(title)
-        .secondary_text(detail)
-        .build();
-    dialog.add_button("Dismiss", ResponseType::Cancel);
-    dialog.add_button("Always block", ResponseType::Other(1));
-    dialog.add_button("Allow once", ResponseType::Other(2));
-    dialog.add_button("Always allow", ResponseType::Other(3));
-    dialog.set_default_response(ResponseType::Cancel);
-    dialog
-}
-
-fn decision(response: ResponseType) -> Option<(u32, bool)> {
-    match response {
-        ResponseType::Other(1) => Some((BLOCK, true)),
-        ResponseType::Other(2) => Some((ALLOW, false)),
-        ResponseType::Other(3) => Some((ALLOW, true)),
-        _ => None,
-    }
-}
-
-fn prompt(bus: gio::DBusConnection, owner: String, device: Device, detail: &str) {
-    let dialog = policy_dialog("USB device blocked", detail);
-    dialog.connect_response(move |dialog, response| {
-        dialog.close();
-        if let Some((target, permanent)) = decision(response) {
-            if let Err(error) = apply(&bus, &owner, &device, target, permanent) {
-                error_dialog(error);
-            }
+fn watch(bus: &gio::DBusConnection, proxy: &gio::DBusProxy, daemon: bool, tx: &Sender) {
+    // A device can be removed or handled in the tray/CLI while its popup is open.
+    let prompts = std::rc::Rc::new(std::cell::RefCell::new(HashMap::<u32, gtk::Window>::new()));
+    let old_prompts = prompts.clone();
+    let sender = tx.clone();
+    proxy.connect_notify_local(Some("g-name-owner"), move |_, _| {
+        let disconnected = std::mem::take(&mut *old_prompts.borrow_mut());
+        for window in disconnected.into_values() {
+            window.close();
         }
+        let _ = sender.try_send(Action::Refresh);
     });
-    dialog.show();
-}
-
-fn watch(bus: &gio::DBusConnection) {
+    let tx = tx.clone();
     bus.signal_subscribe(
         Some(SERVICE),
         Some(INTERFACE),
-        Some("DevicePolicyApplied"),
+        None,
         Some(PATH),
         None,
         gio::DBusSignalFlags::NONE,
-        |bus, sender, _, _, _, args| {
-            type Event = (u32, u32, String, u32, HashMap<String, String>);
-            let Some((id, BLOCK, rule, IMPLICIT_RULE, attributes)) = args.get::<Event>() else {
+        move |_, owner, _, _, signal, args| {
+            let _ = tx.try_send(Action::Refresh);
+            if !daemon {
                 return;
-            };
-            let detail = ["name", "id", "serial", "via-port", "with-interface"]
-                .iter()
-                .filter_map(|key| {
-                    attributes
-                        .get(*key)
-                        .filter(|s| !s.is_empty())
-                        .map(|value| format!("{key}: {value}"))
-                })
-                .collect::<Vec<_>>()
-                .join("\n");
-            prompt(bus.clone(), sender.to_owned(), (id, rule), &detail);
-        },
-    );
-}
-
-fn review(bus: &gio::DBusConnection, proxy: &gio::DBusProxy) -> Result<()> {
-    let owner = proxy
-        .name_owner()
-        .context("USBGuard D-Bus bridge is not running")?;
-    let dialog = gtk::Dialog::with_buttons(
-        Some("USBGuard devices"),
-        None::<&gtk::Window>,
-        gtk::DialogFlags::empty(),
-        &[
-            ("Close", ResponseType::Close),
-            ("Refresh", ResponseType::Other(1)),
-            ("Review", ResponseType::Ok),
-        ],
-    );
-    let list = gtk::ComboBoxText::new();
-    list.set_margin_start(12);
-    list.set_margin_end(12);
-    dialog.content_area().add(&list);
-    loop {
-        let devices = devices(bus, &owner)?;
-        list.remove_all();
-        for (id, rule) in &devices {
-            // The leading fields identify the device; show the complete rule on review.
-            list.append_text(&format!(
-                "{id}: {}",
-                rule.split(" hash \"").next().unwrap_or(rule)
-            ));
-        }
-        if devices.is_empty() {
-            list.append_text("No connected USB devices");
-        }
-        list.set_active(Some(0));
-        dialog.set_response_sensitive(ResponseType::Ok, !devices.is_empty());
-        dialog.show_all();
-        match dialog.run() {
-            ResponseType::Other(1) => continue,
-            ResponseType::Ok => {
-                if let Some(device) = list.active().and_then(|i| devices.get(i as usize)) {
-                    let policy = policy_dialog("USB device policy", &device.1);
-                    policy.set_transient_for(Some(&dialog));
-                    let response = policy.run();
-                    policy.close();
-                    if let Some((target, permanent)) = decision(response) {
-                        if let Err(error) = apply(bus, &owner, device, target, permanent) {
-                            let failure = gtk::MessageDialog::builder()
-                                .transient_for(&dialog)
-                                .text("Device request failed")
-                                .secondary_text(format!("{error:#}"))
-                                .buttons(gtk::ButtonsType::Close)
-                                .build();
-                            failure.run();
-                            failure.close();
-                        }
+            }
+            if signal == "DevicePolicyApplied" {
+                type Event = (u32, u32, String, u32, HashMap<String, String>);
+                if let Some((id, target, rule, rule_id, attrs)) = args.get::<Event>() {
+                    let old = prompts.borrow_mut().remove(&id);
+                    if let Some(window) = old {
+                        window.close();
                     }
+                    if target != 1 || rule_id != IMPLICIT_RULE {
+                        return;
+                    }
+                    let window = ui::popup(
+                        owner.into(),
+                        Usb::parse((id, rule)),
+                        attrs.get("with-interface").map_or("", String::as_str),
+                        &tx,
+                    );
+                    let weak = std::rc::Rc::downgrade(&prompts);
+                    window.connect_destroy(move |closed| {
+                        if let Some(prompts) = weak.upgrade() {
+                            let mut open = prompts.borrow_mut();
+                            if open.get(&id) == Some(closed) {
+                                open.remove(&id);
+                            }
+                        }
+                    });
+                    prompts.borrow_mut().insert(id, window);
+                }
+            } else if signal == "DevicePresenceChanged" && args.child_get::<u32>(1) == 3 {
+                let old = prompts.borrow_mut().remove(&args.child_get::<u32>(0));
+                if let Some(window) = old {
+                    window.close();
                 }
             }
-            _ => break,
-        }
-    }
-    dialog.close();
-    Ok(())
+        },
+    );
 }
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
     let config = ty_common::config::load::<Config>("tyusb", cli.config)?.config;
-    gtk::init()?;
-    ty_common::appearance::apply_gtk();
-    let monitor = gio::VolumeMonitor::get();
     if matches!(cli.command, Some(Command::Drives)) {
+        gtk::init()?;
+        ty_common::appearance::apply_gtk();
+        let monitor = gio::VolumeMonitor::get();
         let window = storage::window(&monitor);
         window.connect_destroy(|_| gtk::main_quit());
         window.show_all();
         gtk::main();
         return Ok(());
     }
+    let daemon = matches!(cli.command, Some(Command::Run));
     let bus = gio::bus_get_sync(gio::BusType::System, gio::Cancellable::NONE)?;
     let proxy = gio::DBusProxy::new_sync(
         &bus,
@@ -257,62 +240,165 @@ fn main() -> Result<()> {
         INTERFACE,
         gio::Cancellable::NONE,
     )?;
-    match cli.command.unwrap_or(Command::Devices) {
-        Command::Run => {
-            let _lock = ty_common::lock::InstanceLock::acquire("tyusb")?;
-            watch(&bus);
-            if let Err(error) = devices(&bus, SERVICE) {
-                eprintln!("Cannot read USBGuard devices: {error:#}");
+    if let Some(command @ (Command::Devices | Command::Approve(_) | Command::Deny(_))) =
+        &cli.command
+    {
+        let owner = proxy
+            .name_owner()
+            .context("USBGuard D-Bus bridge is unavailable")?;
+        let rows = devices(&bus, &owner)?;
+        match command {
+            Command::Approve(args) | Command::Deny(args) => {
+                let raw = rows
+                    .into_iter()
+                    .find(|d| d.0 == args.id)
+                    .with_context(|| format!("No connected USB device with ID {}", args.id))?;
+                let allow = matches!(command, Command::Approve(_));
+                apply(&bus, &owner, &raw, allow, args.permanent)?;
+                println!(
+                    "{} {} ({})",
+                    if allow { "Allowed" } else { "Blocked" },
+                    Usb::parse(raw).name,
+                    if args.permanent {
+                        "permanent"
+                    } else {
+                        "this connection"
+                    }
+                );
             }
-            if config.automount {
-                storage::automount(&monitor);
-            }
-            let window = storage::window(&monitor);
-            window.connect_delete_event(|window, _| {
-                window.hide();
-                glib::Propagation::Stop
-            });
-            use ty_common::tray::{self, MenuEntry, MenuIcon};
-            let spec = tray::TraySpec {
-                icon: tray::IconState::Normal,
-                title: "tyusb".into(),
-                menu: vec![
-                    MenuEntry::Action {
-                        label: "Removable drives".into(),
-                        icon: Some(MenuIcon::Folder),
-                        enabled: true,
-                        action: "drives",
-                    },
-                    MenuEntry::Action {
-                        label: "USBGuard devices".into(),
-                        icon: Some(MenuIcon::Settings),
-                        enabled: true,
-                        action: "devices",
-                    },
-                ],
-                click_action: Some("drives"),
-            };
-            let (tx, rx) = tray::channel();
-            let _applet =
-                tray::Applet::new("tyusb", &ty_common::icons::Tool::Usb.tray_icons(), spec, tx)?;
-            tray::drain_actions(rx, move |action| {
-                if action == "drives" {
-                    window.show_all();
-                    window.present();
-                } else {
-                    let (bus, proxy) = (bus.clone(), proxy.clone());
-                    glib::idle_add_local_once(move || {
-                        if let Err(error) = review(&bus, &proxy) {
-                            error_dialog(error);
-                        }
-                    });
-                }
-                glib::ControlFlow::Continue
-            });
-            gtk::main();
+            _ => device::print_tree(&rows.into_iter().map(Usb::parse).collect::<Vec<_>>()),
         }
-        Command::Devices => review(&bus, &proxy)?,
-        Command::Drives => unreachable!(),
+        return Ok(());
     }
+    gtk::init()?;
+    ty_common::appearance::apply_gtk();
+    let monitor = gio::VolumeMonitor::get();
+    let _lock = daemon
+        .then(|| ty_common::lock::InstanceLock::acquire("tyusb"))
+        .transpose()?;
+    let (tx, rx) = tray::channel();
+    let table = ui::Table::new(&tx);
+    let mut volumes = menu::Volumes::default();
+    let mut drives = None;
+    let mut applet = None;
+    if daemon {
+        if config.automount {
+            storage::automount(&monitor);
+        }
+        volumes.refresh(&monitor);
+        let sender = tx.clone();
+        storage::on_change(&monitor, move |_| {
+            let _ = sender.try_send(Action::DrivesChanged);
+        });
+        applet = Some(tray::Applet::new(
+            "tyusb",
+            &ty_common::icons::Tool::Usb.tray_icons(),
+            menu::spec("", &[], None, &volumes),
+            tx.clone(),
+        )?);
+        table.window.connect_delete_event(|w, _| {
+            w.hide();
+            glib::Propagation::Stop
+        });
+    } else {
+        table.window.connect_destroy(|_| gtk::main_quit());
+        table.window.show_all();
+    }
+    watch(&bus, &proxy, daemon, &tx);
+    tx.try_send(Action::Refresh)?;
+    let mut owner = String::new();
+    let mut shown = Vec::new();
+    let mut error = None;
+    let mut loading = false;
+    let mut dirty = false;
+    tray::drain_actions(rx, move |action| {
+        match action {
+            Action::Refresh => {
+                if loading {
+                    dirty = true;
+                } else if let Some(name) = proxy.name_owner() {
+                    loading = true;
+                    let (bus, name, sender) = (bus.clone(), name.to_string(), tx.clone());
+                    tray::spawn_blocking(
+                        move || {
+                            let result = devices(&bus, &name).map_err(|e| format!("{e:#}"));
+                            Action::Loaded(name, result)
+                        },
+                        move |result| {
+                            let _ = sender.try_send(result);
+                        },
+                    );
+                } else {
+                    owner.clear();
+                    shown.clear();
+                    error = Some("USBGuard is unavailable".into());
+                    table.update(&owner, &shown, error.as_deref());
+                }
+            }
+            Action::Loaded(name, result) => {
+                loading = false;
+                if proxy.name_owner().as_deref() == Some(&name) {
+                    owner = name;
+                    match result {
+                        Ok(raw) => {
+                            shown = raw.into_iter().map(Usb::parse).collect();
+                            error = None;
+                        }
+                        Err(message) => {
+                            shown.clear();
+                            error = Some(message);
+                        }
+                    }
+                    table.update(&owner, &shown, error.as_deref());
+                }
+                if std::mem::take(&mut dirty) {
+                    let _ = tx.try_send(Action::Refresh);
+                }
+            }
+            Action::Policy(name, device, choice) => {
+                let (bus, sender) = (bus.clone(), tx.clone());
+                tray::spawn_blocking(
+                    move || {
+                        apply(
+                            &bus,
+                            &name,
+                            &device,
+                            choice != Choice::Block,
+                            choice != Choice::Once,
+                        )
+                    },
+                    move |result| {
+                        if let Err(e) = result {
+                            error_dialog(e);
+                        }
+                        let _ = sender.try_send(Action::Refresh);
+                    },
+                );
+            }
+            Action::Volume(key, op) => volumes.run(key, op, &monitor),
+            Action::DrivesChanged => volumes.refresh(&monitor),
+            Action::ShowTree => {
+                table.window.show_all();
+                table.window.present();
+            }
+            Action::ShowDrives => {
+                let window = drives.get_or_insert_with(|| {
+                    let w = storage::window(&monitor);
+                    w.connect_delete_event(|w, _| {
+                        w.hide();
+                        glib::Propagation::Stop
+                    });
+                    w
+                });
+                window.show_all();
+                window.present();
+            }
+        }
+        if let Some(applet) = &mut applet {
+            applet.update(menu::spec(&owner, &shown, error.as_deref(), &volumes));
+        }
+        glib::ControlFlow::Continue
+    });
+    gtk::main();
     Ok(())
 }

@@ -1,4 +1,9 @@
-use gtk::{gio, prelude::*};
+use gtk::{gio, glib, prelude::*};
+use ty_common::tray::MenuIcon;
+
+pub fn volumes(monitor: &gio::VolumeMonitor) -> Vec<gio::Volume> {
+    monitor.volumes().into_iter().filter(removable).collect()
+}
 
 fn removable(volume: &gio::Volume) -> bool {
     volume
@@ -6,7 +11,7 @@ fn removable(volume: &gio::Volume) -> bool {
         .is_some_and(|drive| drive.is_removable() || drive.is_media_removable())
 }
 
-fn finished(result: Result<(), gtk::glib::Error>) {
+fn finished(result: Result<(), glib::Error>) {
     if let Err(error) = result {
         if !error.matches(gio::IOErrorEnum::Cancelled)
             && !error.matches(gio::IOErrorEnum::FailedHandled)
@@ -16,27 +21,97 @@ fn finished(result: Result<(), gtk::glib::Error>) {
     }
 }
 
-fn operation() -> gtk::MountOperation {
-    gtk::MountOperation::new(None::<&gtk::Window>)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Op {
+    Open,
+    Mount,
+    Unmount,
+    Eject,
+    PowerOff,
 }
 
-fn mount(volume: &gio::Volume) {
-    volume.mount(
-        gio::MountMountFlags::NONE,
-        Some(&operation()),
-        gio::Cancellable::NONE,
-        finished,
-    );
+impl Op {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Open => "Open folder",
+            Self::Mount => "Mount",
+            Self::Unmount => "Unmount",
+            Self::Eject => "Eject drive",
+            Self::PowerOff => "Power off drive",
+        }
+    }
+    pub fn menu_icon(self) -> MenuIcon {
+        match self {
+            Self::Open => MenuIcon::Folder,
+            Self::Mount => MenuIcon::Drive,
+            Self::Unmount | Self::Eject => MenuIcon::Eject,
+            Self::PowerOff => MenuIcon::Power,
+        }
+    }
+    pub fn available(volume: &gio::Volume) -> Vec<Self> {
+        let mut ops = Vec::new();
+        if let Some(mount) = volume.get_mount() {
+            ops.push(Self::Open);
+            if mount.can_unmount() {
+                ops.push(Self::Unmount);
+            }
+        } else if volume.can_mount() {
+            ops.push(Self::Mount);
+        }
+        if let Some(drive) = volume.drive() {
+            if drive.can_eject() {
+                ops.push(Self::Eject);
+            } else if drive.can_stop() {
+                ops.push(Self::PowerOff);
+            }
+        }
+        ops
+    }
+    pub fn run(self, volume: &gio::Volume) {
+        if !Self::available(volume).contains(&self) {
+            return;
+        }
+        let operation = gtk::MountOperation::new(None::<&gtk::Window>);
+        let flags = gio::MountUnmountFlags::NONE;
+        let cancel = gio::Cancellable::NONE;
+        match self {
+            Self::Open => {
+                if let Some(m) = volume.get_mount() {
+                    finished(gio::AppInfo::launch_default_for_uri(
+                        &m.root().uri(),
+                        gio::AppLaunchContext::NONE,
+                    ));
+                }
+            }
+            Self::Mount => volume.mount(
+                gio::MountMountFlags::NONE,
+                Some(&operation),
+                cancel,
+                finished,
+            ),
+            Self::Unmount => {
+                if let Some(m) = volume.get_mount() {
+                    m.unmount_with_operation(flags, Some(&operation), cancel, finished);
+                }
+            }
+            Self::Eject => {
+                if let Some(d) = volume.drive() {
+                    d.eject_with_operation(flags, Some(&operation), cancel, finished);
+                }
+            }
+            Self::PowerOff => {
+                if let Some(d) = volume.drive() {
+                    d.stop(flags, Some(&operation), cancel, finished);
+                }
+            }
+        }
+    }
 }
 
 pub fn automount(monitor: &gio::VolumeMonitor) {
     fn consider(volume: &gio::Volume) {
-        if removable(volume)
-            && volume.should_automount()
-            && volume.can_mount()
-            && volume.get_mount().is_none()
-        {
-            mount(volume);
+        if removable(volume) && volume.should_automount() && volume.get_mount().is_none() {
+            Op::Mount.run(volume);
         }
     }
     monitor.connect_volume_added(|_, volume| consider(volume));
@@ -45,81 +120,8 @@ pub fn automount(monitor: &gio::VolumeMonitor) {
     }
 }
 
-fn button(row: &gtk::Box, label: &str, action: impl Fn() + 'static) {
-    let button = gtk::Button::with_label(label);
-    button.connect_clicked(move |_| action());
-    row.add(&button);
-}
-
-fn refresh(rows: &gtk::Box, monitor: &gio::VolumeMonitor) {
-    for child in rows.children() {
-        rows.remove(&child);
-    }
-    for volume in monitor.volumes().into_iter().filter(removable) {
-        let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        let label = gtk::Label::new(Some(&volume.name()));
-        label.set_xalign(0.0);
-        row.pack_start(&label, true, true, 0);
-        if let Some(mounted) = volume.get_mount() {
-            let uri = mounted.root().uri();
-            button(&row, "Open", move || {
-                finished(gio::AppInfo::launch_default_for_uri(
-                    &uri,
-                    gio::AppLaunchContext::NONE,
-                ))
-            });
-            if mounted.can_unmount() {
-                button(&row, "Unmount", move || {
-                    mounted.unmount_with_operation(
-                        gio::MountUnmountFlags::NONE,
-                        Some(&operation()),
-                        gio::Cancellable::NONE,
-                        finished,
-                    )
-                });
-            }
-        } else if volume.can_mount() {
-            let volume = volume.clone();
-            button(&row, "Mount", move || mount(&volume));
-        }
-        if let Some(drive) = volume.drive() {
-            if drive.can_eject() {
-                button(&row, "Eject drive", move || {
-                    drive.eject_with_operation(
-                        gio::MountUnmountFlags::NONE,
-                        Some(&operation()),
-                        gio::Cancellable::NONE,
-                        finished,
-                    )
-                });
-            } else if drive.can_stop() {
-                button(&row, "Power off drive", move || {
-                    drive.stop(
-                        gio::MountUnmountFlags::NONE,
-                        Some(&operation()),
-                        gio::Cancellable::NONE,
-                        finished,
-                    )
-                });
-            }
-        }
-        rows.add(&row);
-    }
-    if rows.children().is_empty() {
-        rows.add(&gtk::Label::new(Some("No removable volumes")));
-    }
-    rows.show_all();
-}
-
-pub fn window(monitor: &gio::VolumeMonitor) -> gtk::Window {
-    let window = gtk::Window::builder()
-        .title("Removable drives")
-        .default_width(420)
-        .border_width(12)
-        .build();
-    let rows = gtk::Box::new(gtk::Orientation::Vertical, 8);
-    window.add(&rows);
-    refresh(&rows, monitor);
+pub fn on_change(monitor: &gio::VolumeMonitor, callback: impl Fn(&gio::VolumeMonitor) + 'static) {
+    let callback = std::rc::Rc::new(callback);
     for signal in [
         "volume-added",
         "volume-removed",
@@ -127,15 +129,58 @@ pub fn window(monitor: &gio::VolumeMonitor) -> gtk::Window {
         "mount-added",
         "mount-removed",
         "mount-changed",
+        "drive-changed",
     ] {
-        let rows = rows.clone();
+        let callback = callback.clone();
         monitor.connect_local(signal, false, move |args| {
-            let monitor = args[0]
-                .get::<gio::VolumeMonitor>()
-                .expect("volume monitor signal");
-            refresh(&rows, &monitor);
+            callback(&args[0].get().expect("volume monitor signal"));
             None
         });
     }
+}
+
+pub fn window(monitor: &gio::VolumeMonitor) -> gtk::Window {
+    let window = gtk::Window::builder()
+        .title("Removable drives")
+        .icon_name("tyusb")
+        .default_width(560)
+        .build();
+    let rows = gtk::Box::new(gtk::Orientation::Vertical, 14);
+    rows.set_margin(18);
+    window.add(&rows);
+    let refresh = move |monitor: &gio::VolumeMonitor| {
+        for child in rows.children() {
+            rows.remove(&child);
+        }
+        let volumes = volumes(monitor);
+        let (header, _) = super::ui::heading(
+            "Removable drives",
+            &format!("{} volumes", volumes.len()),
+            "drive-removable-media-symbolic",
+        );
+        rows.add(&header);
+        for volume in volumes {
+            rows.add(&gtk::Separator::new(gtk::Orientation::Horizontal));
+            let location = volume
+                .get_mount()
+                .map(|m| m.root().parse_name().to_string())
+                .unwrap_or_else(|| "Not mounted".into());
+            let (heading, _) =
+                super::ui::heading(&volume.name(), &location, "drive-harddisk-usb-symbolic");
+            rows.add(&heading);
+            let buttons = ty_common::dialog::actions();
+            buttons.set_halign(gtk::Align::End);
+            for op in Op::available(&volume) {
+                let button = super::ui::button(op.label(), op.menu_icon().name());
+                let volume = volume.clone();
+                button.connect_clicked(move |_| op.run(&volume));
+                buttons.add(&button);
+            }
+            rows.add(&buttons);
+        }
+        rows.show_all();
+    };
+    refresh(monitor);
+    on_change(monitor, refresh);
     window
 }
