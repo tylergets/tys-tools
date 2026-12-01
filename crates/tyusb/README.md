@@ -1,0 +1,65 @@
+# tyusb
+
+`tyusb run` watches USBGuard and manages removable media from one tray icon.
+When a newly connected device hits USBGuard's implicit block policy, the popup
+shows its name, USB ID, port, serial and interfaces (when available). **Allow
+once** authorizes the current connection. **Always allow** and **Always block**
+ask USBGuard to save a device rule. Closing the popup leaves the device blocked.
+Devices matching existing rules do not prompt.
+
+| Command | Purpose |
+| --- | --- |
+| `tyusb run` | Start the tray, USBGuard listener and removable-volume automounter. |
+| `tyusb devices` (or `tyusb`) | Review connected USB devices, including ones plugged in before login. |
+| `tyusb drives` | Open the removable-drives window without starting an automounter. |
+
+Once an authorized storage device exposes a volume, tyusb uses the desktop's
+GVfs/UDisks2 backend to mount it. The drives window offers Mount, Open,
+Unmount, and drive-wide Eject or Power off according to the backend's
+capabilities. Encrypted volumes use GTK's mount/password dialog when the
+backend requests credentials. No passphrases are stored by tyusb. Automount
+only considers removable drives that GIO marks for automount, including those
+already present at startup. It never authorizes USB devices.
+
+## NixOS
+
+Enable `services.udisks2`, `services.gvfs`, `services.usbguard` and
+`services.usbguard.dbus`. Use `services.usbguard.insertedDevicePolicy =
+"apply-policy"` and `implicitPolicyTarget = "block"`. Before enabling
+enforcement, seed the policy with the trusted devices you need for login.
+Permanent decisions need a writable `services.usbguard.ruleFile` (default
+`/var/lib/usbguard/rules.conf`); leave the immutable `services.usbguard.rules`
+unset.
+
+The session user needs permission for the USBGuard D-Bus actions
+`org.usbguard.Devices1.listDevices` and `org.usbguard.Devices1.applyDevicePolicy`.
+For example, grant these to a specific local user in the NixOS configuration
+(replace `alice`):
+
+```nix
+security.polkit.extraConfig = ''
+  polkit.addRule(function(action, subject) {
+    if (subject.active && subject.local && subject.user == "alice" &&
+        (action.id == "org.usbguard.Devices1.listDevices" ||
+         action.id == "org.usbguard.Devices1.applyDevicePolicy"))
+      return polkit.Result.YES;
+  });
+'';
+```
+
+In Home Manager:
+
+```nix
+imports = [ inputs.tys-tools.homeManagerModules.tyusb ];
+programs.tyusb.enable = true;
+services.udiskie.enable = false;
+```
+
+The module starts `tyusb run` with the graphical session. Use one automounter
+per session. To keep manual drive controls only, set
+`programs.tyusb.settings.automount = false`, or use YAML in
+`~/.config/tyusb/config.yaml`:
+
+```yaml
+automount: false
+```

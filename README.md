@@ -9,6 +9,7 @@ Website: <https://tys.tools> (with every tool's [dependencies](https://tys.tools
 
 | Tool | What it does |
 | --- | --- |
+| [tyusb](crates/tyusb) | USBGuard allow/block prompts and a removable-drive automounter with mount, browse, unmount and eject controls. |
 | [tybat](crates/tybat) | Laptop and Bluetooth/device batteries in the tray, with focus-grabbing critical countdowns. |
 | [tyquote](crates/tyquote) | Syncthing-friendly personal quotes: random, latest, or today's quote; integrates with tylock. |
 | [tynotif](crates/tynotif) | Desktop notification daemon with actions, history and do-not-disturb. Opt-in alternative to Dunst. |

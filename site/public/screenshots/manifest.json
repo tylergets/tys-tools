@@ -262,5 +262,17 @@
     "sha256": "3bbec96cc88b87407e4947993ab269177a3521165677d10054e8c29475c585e2",
     "tool": "tygesture",
     "caption": "Gesture controls"
+  },
+  "tyusb": {
+    "version": "tyusb 0.13.0",
+    "width": 544,
+    "height": 203,
+    "framing": "content",
+    "scene": "tyusb",
+    "theme": "Adwaita:dark",
+    "font": "DejaVu Sans 11",
+    "sha256": "06ff132c866ffc405c9a0cf4aba980dcc22a4673571e7b5dc011532f9d5259ee",
+    "tool": "tyusb",
+    "caption": "USB device authorization"
   }
 }

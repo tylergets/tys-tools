@@ -25,10 +25,11 @@ pub enum Tool {
     Ci,
     Pk,
     Notif,
+    Usb,
 }
 
 impl Tool {
-    pub const ALL: [Tool; 12] = [
+    pub const ALL: [Tool; 13] = [
         Tool::Bat,
         Tool::Board,
         Tool::Key,
@@ -41,6 +42,7 @@ impl Tool {
         Tool::Ci,
         Tool::Pk,
         Tool::Notif,
+        Tool::Usb,
     ];
 
     pub fn name(self) -> &'static str {
@@ -57,6 +59,7 @@ impl Tool {
             Tool::Ci => "tyci",
             Tool::Pk => "typk",
             Tool::Notif => "tynotif",
+            Tool::Usb => "tyusb",
         }
     }
 
@@ -75,6 +78,7 @@ impl Tool {
             Tool::Ci => include_str!("../icons/tyci.svg"),
             Tool::Pk => include_str!("../icons/typk.svg"),
             Tool::Notif => include_str!("../icons/tynotif.svg"),
+            Tool::Usb => include_str!("../icons/tyusb.svg"),
         }
     }
 
@@ -93,6 +97,7 @@ impl Tool {
             Tool::Ci => "emblem-synchronizing",
             Tool::Pk => "dialog-password",
             Tool::Notif => "preferences-system-notifications",
+            Tool::Usb => "drive-removable-media",
         }
     }
 

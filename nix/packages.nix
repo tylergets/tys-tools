@@ -250,6 +250,10 @@
     };
 in {
   inherit workspace cargoArtifacts commonArgs craneLib src;
+  tyusb = mkTool {
+    name = "tyusb";
+    description = "Review USBGuard devices and authorization decisions";
+  };
   tybat = mkTool {
     name = "tybat";
     description = "Laptop and device batteries with critical countdown popups";

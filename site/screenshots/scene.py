@@ -168,7 +168,26 @@ def open_submenu(menu, prefix):
     raise RuntimeError(f"Missing submenu: {prefix}")
 
 
-if scene == "tybat-tray":
+if tool == "tyusb":
+    class USBGuard(dbus.service.Object):
+        rule = 'block id 1234:5678 name "Portable SSD" via-port "2-1"'
+
+        @dbus.service.method("org.usbguard.Devices1", in_signature="s", out_signature="a(us)")
+        def listDevices(self, query):
+            return [(42, self.rule)]
+
+        @dbus.service.signal("org.usbguard.Devices1", signature="uusua{ss}")
+        def DevicePolicyApplied(self, device, target, rule, rule_id, attributes):
+            pass
+
+    name = dbus.service.BusName("org.usbguard1", bus)
+    guard = USBGuard(name, "/org/usbguard1/Devices")
+    app = launch(tool, "run")
+    wait_for(lambda: watcher.items, "USBGuard listener")
+    guard.DevicePolicyApplied(42, 1, guard.rule, 0xfffffffe,
+                              {"id": "1234:5678", "name": "Portable SSD", "via-port": "2-1"})
+    pump(1)
+elif scene == "tybat-tray":
     class Device(dbus.service.Object):
         def __init__(self, index, model, percent, laptop):
             self.path = f"/org/freedesktop/UPower/devices/sample{index}"

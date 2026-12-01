@@ -203,6 +203,16 @@ rec {
       # File a bug if you depend on any for non-debug work!
       debug = internal.debugCrate { inherit packageId; };
     };
+    "tyusb" = rec {
+      packageId = "tyusb";
+      build = internal.buildRustCrateWithFeatures {
+        packageId = "tyusb";
+      };
+
+      # Debug support which might change between releases.
+      # File a bug if you depend on any for non-debug work!
+      debug = internal.debugCrate { inherit packageId; };
+    };
   };
 
 
@@ -9110,6 +9120,44 @@ rec {
           {
             name = "xn";
             packageId = "xn";
+          }
+        ];
+
+      };
+      "tyusb" = rec {
+        crateName = "tyusb";
+        version = "0.13.0";
+        edition = "2021";
+        crateBin = [
+          {
+            name = "tyusb";
+            path = "src/main.rs";
+            requiredFeatures = [ ];
+          }
+        ];
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ./crates/tyusb; };
+        dependencies = [
+          {
+            name = "anyhow";
+            packageId = "anyhow";
+          }
+          {
+            name = "clap";
+            packageId = "clap";
+            features = [ "derive" ];
+          }
+          {
+            name = "gtk";
+            packageId = "gtk";
+          }
+          {
+            name = "serde";
+            packageId = "serde";
+            features = [ "derive" ];
+          }
+          {
+            name = "ty-common";
+            packageId = "ty-common";
           }
         ];
 

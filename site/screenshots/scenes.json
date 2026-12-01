@@ -1,4 +1,5 @@
 {
+  "tyusb": { "tool": "tyusb", "caption": "USB device authorization" },
   "tybat": { "tool": "tybat", "caption": "Critical battery countdown" },
   "tybat-tray": { "tool": "tybat", "caption": "Device batteries and charge limit" },
   "tynotif": { "tool": "tynotif", "caption": "Notifications and progress" },

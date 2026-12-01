@@ -1,0 +1,13 @@
+[package]
+name = "tyusb"
+description = "USBGuard device decisions for the desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+gtk.workspace = true
+serde.workspace = true
+ty-common.workspace = true

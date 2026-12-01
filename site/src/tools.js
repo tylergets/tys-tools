@@ -6,6 +6,30 @@ export const license = `${repo}/blob/main/LICENSE`;
 
 export const tools = [
   {
+    name: "tyusb",
+    tagline: "Decide which USB devices connect and mount removable drives.",
+    summary: "A USBGuard decision popup and a UDisks2-backed removable-drive tray for Linux.",
+    features: [
+      "Allow once, always allow, or always block an unknown USB device",
+      "Review connected devices and change USBGuard policy",
+      "Automount eligible removable volumes after authorization",
+      "Open, mount, unmount, eject or power off drives from the desktop",
+    ],
+    requirements: [
+      "USBGuard daemon and D-Bus bridge, permission to list devices and apply device policy, and a writable rule file for permanent decisions",
+      "GVfs with its UDisks2 volume monitor, UDisks2, and a file manager for Open",
+    ],
+    wayland: "GTK windows on X11 or Wayland; the tray needs a StatusNotifier host.",
+    usage: `tyusb run      # prompts, automount and tray
+tyusb devices  # review USBGuard decisions
+tyusb drives   # manage removable volumes`,
+    config: `automount: true`,
+    nixSettings: `automount = true;`,
+    integration: `# Home Manager: use tyusb as the session automounter
+services.udiskie.enable = false;`,
+    storage: "USBGuard stores persistent decisions in its own policy file. On NixOS, use a writable ruleFile rather than services.usbguard.rules.",
+  },
+  {
     name: "tybat",
     tagline: "Battery levels and low-charge warnings.",
     summary:

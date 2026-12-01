@@ -2933,6 +2933,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "tyusb"
+version = "0.13.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "gtk",
+ "serde",
+ "ty-common",
+]
+
+[[package]]
 name = "udev"
 version = "0.9.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
