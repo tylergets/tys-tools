@@ -22,61 +22,100 @@ pub fn heading(title: &str, subtitle: &str, glyph: &str) -> (gtk::Box, gtk::Labe
     (heading.row, heading.message)
 }
 
-pub fn popup(owner: String, device: Usb, interfaces: &str, tx: &Sender) -> gtk::Window {
-    let dialog::Prompt {
-        window,
-        content,
-        heading,
-    } = dialog::Prompt::new(
-        "tyusb",
-        "USB device blocked",
-        &icon(device.icon, 36),
-        &device.name,
-        "USB device blocked",
-    );
-    heading.message.style_context().add_class("dim-label");
-    let grid = dialog::details(
-        [
-            ("USB ID", device.product.as_str()),
-            ("Port", &device.port),
-            ("Serial", &device.serial),
-            ("Interfaces", interfaces),
-        ]
-        .into_iter()
-        .filter(|(_, v)| !v.is_empty()),
-    );
-    grid.set_margin_start(50);
-    content.add(&grid);
-    content.add(&gtk::Separator::new(gtk::Orientation::Horizontal));
-    let actions = dialog::actions();
-    let dismiss = gtk::Button::with_label("Dismiss");
-    dismiss.set_relief(gtk::ReliefStyle::None);
-    let weak = window.downgrade();
-    dismiss.connect_clicked(move |_| {
-        if let Some(window) = weak.upgrade() {
-            window.close();
-        }
-    });
-    actions.pack_start(&dismiss, true, true, 0);
-    for choice in Choice::ALL {
-        let b = button(choice.label(), choice.icon());
-        if choice == Choice::Once {
-            b.style_context().add_class("suggested-action");
-        }
-        let action = Action::Policy(owner.clone(), device.raw.clone(), choice);
-        let (tx, weak) = (tx.clone(), window.downgrade());
-        b.connect_clicked(move |_| {
-            let _ = tx.try_send(action.clone());
-            if let Some(w) = weak.upgrade() {
-                w.close();
+pub struct Popup {
+    pub window: gtk::Window,
+    rows: gtk::Box,
+    members: std::rc::Rc<std::cell::RefCell<Vec<Usb>>>,
+}
+
+impl Popup {
+    pub fn new(owner: String, tx: &Sender) -> Self {
+        let dialog::Prompt {
+            window,
+            content,
+            heading,
+        } = dialog::Prompt::new(
+            "tyusb",
+            "USB device blocked",
+            &icon("drive-removable-media-symbolic", 36),
+            "Blocked USB devices",
+            "",
+        );
+        heading.message.set_no_show_all(true);
+        let rows = gtk::Box::new(gtk::Orientation::Vertical, 8);
+        let scroll = gtk::ScrolledWindow::builder()
+            .propagate_natural_height(true)
+            .max_content_height(360)
+            .build();
+        scroll.add(&rows);
+        content.add(&scroll);
+        let members = std::rc::Rc::new(std::cell::RefCell::new(Vec::<Usb>::new()));
+        content.add(&gtk::Separator::new(gtk::Orientation::Horizontal));
+        let actions = dialog::actions();
+        let dismiss = gtk::Button::with_label("Dismiss");
+        dismiss.set_relief(gtk::ReliefStyle::None);
+        let weak = window.downgrade();
+        dismiss.connect_clicked(move |_| {
+            if let Some(window) = weak.upgrade() {
+                window.close();
             }
         });
-        actions.add(&b);
+        actions.pack_start(&dismiss, true, true, 0);
+        for choice in Choice::ALL {
+            let b = button(choice.label(), choice.icon());
+            if choice == Choice::Once {
+                b.style_context().add_class("suggested-action");
+            }
+            let (owner, members) = (owner.clone(), members.clone());
+            let (tx, weak) = (tx.clone(), window.downgrade());
+            b.connect_clicked(move |_| {
+                let mut devices = members.borrow().clone();
+                // Blocking a hub can disconnect its children immediately.
+                devices.sort_by_key(|d| std::cmp::Reverse(d.route().map_or(0, |r| r.len())));
+                let batch = devices.into_iter().map(|d| d.raw).collect();
+                let _ = tx.try_send(Action::Policy(owner.clone(), batch, choice));
+                if let Some(w) = weak.upgrade() {
+                    w.close();
+                }
+            });
+            actions.add(&b);
+        }
+        content.add(&actions);
+        GtkWindowExt::set_focus(&window, Some(&dismiss));
+        Self {
+            window,
+            rows,
+            members,
+        }
     }
-    content.add(&actions);
-    GtkWindowExt::set_focus(&window, Some(&dismiss));
-    window.show_all();
-    window
+    pub fn contains(&self, id: u32) -> bool {
+        self.members.borrow().iter().any(|d| d.raw.0 == id)
+    }
+    pub fn remove(&self, id: u32) -> bool {
+        let mut members = self.members.borrow_mut();
+        if let Some(index) = members.iter().position(|d| d.raw.0 == id) {
+            self.rows.remove(&self.rows.children()[index]);
+            members.remove(index);
+        }
+        members.is_empty()
+    }
+    pub fn insert(&self, device: Usb, interfaces: &str) {
+        self.remove(device.raw.0);
+        let grid = dialog::details(
+            [
+                ("Device", device.name.as_str()),
+                ("USB ID", &device.product),
+                ("Port", &device.port),
+                ("Serial", &device.serial),
+                ("Interfaces", interfaces),
+            ]
+            .into_iter()
+            .filter(|(_, v)| !v.is_empty()),
+        );
+        self.rows.add(&grid);
+        self.members.borrow_mut().push(device);
+        self.window.show_all();
+    }
 }
 
 pub struct Table {
@@ -195,7 +234,7 @@ impl Table {
                     if !rule.is_empty() {
                         let _ = tx.try_send(Action::Policy(
                             owner.borrow().clone(),
-                            (device_id(&model, &iter), rule),
+                            vec![(device_id(&model, &iter), rule)],
                             choice,
                         ));
                     }

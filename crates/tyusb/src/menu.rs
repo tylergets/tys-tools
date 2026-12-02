@@ -59,7 +59,7 @@ fn policy_menu(owner: &str, d: &Usb, state: &super::rules::State) -> MenuEntry<A
         entries.push(item(
             choice.label(),
             choice.menu_icon(),
-            Action::Policy(owner.into(), d.raw.clone(), choice),
+            Action::Policy(owner.into(), vec![d.raw.clone()], choice),
         ));
     }
     if let Some(rule) = state.saved(d) {

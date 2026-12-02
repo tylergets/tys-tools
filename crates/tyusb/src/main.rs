@@ -107,7 +107,7 @@ enum Action {
         Result<Vec<Device>, String>,
         Result<Vec<Device>, String>,
     ),
-    Policy(String, Device, Choice),
+    Policy(String, Vec<Device>, Choice),
     Volume(u64, storage::Op),
 }
 
@@ -173,13 +173,16 @@ fn error_dialog(error: anyhow::Error) {
 
 fn watch(bus: &gio::DBusConnection, proxy: &gio::DBusProxy, daemon: bool, tx: &Sender) {
     // A device can be removed or handled in the tray/CLI while its popup is open.
-    let prompts = std::rc::Rc::new(std::cell::RefCell::new(HashMap::<u32, gtk::Window>::new()));
+    let prompts = std::rc::Rc::new(std::cell::RefCell::new(HashMap::<
+        device::PromptKey,
+        ui::Popup,
+    >::new()));
     let old_prompts = prompts.clone();
     let sender = tx.clone();
     proxy.connect_notify_local(Some("g-name-owner"), move |_, _| {
         let disconnected = std::mem::take(&mut *old_prompts.borrow_mut());
-        for window in disconnected.into_values() {
-            window.close();
+        for popup in disconnected.into_values() {
+            popup.window.close();
         }
         let _ = sender.try_send(Action::Refresh);
     });
@@ -193,42 +196,49 @@ fn watch(bus: &gio::DBusConnection, proxy: &gio::DBusProxy, daemon: bool, tx: &S
         gio::DBusSignalFlags::NONE,
         move |_, owner, _, _, signal, args| {
             let _ = tx.try_send(Action::Refresh);
-            if signal == "DevicePolicyApplied" {
+            let (id, pending) = if signal == "DevicePolicyApplied" {
                 type Event = (u32, u32, String, u32, HashMap<String, String>);
-                if let Some((id, target, rule, rule_id, attrs)) = args.get::<Event>() {
-                    let pending = target == 1 && rule_id == IMPLICIT_RULE;
-                    let _ = tx.try_send(Action::Decision(owner.into(), id, pending));
-                    let old = prompts.borrow_mut().remove(&id);
-                    if let Some(window) = old {
-                        window.close();
-                    }
-                    if !pending || !daemon {
-                        return;
-                    }
-                    let window = ui::popup(
-                        owner.into(),
+                let Some((id, target, rule, rule_id, mut attrs)) = args.get::<Event>() else {
+                    return;
+                };
+                let pending = (target == 1 && rule_id == IMPLICIT_RULE).then(|| {
+                    (
                         Usb::parse((id, rule)),
-                        attrs.get("with-interface").map_or("", String::as_str),
-                        &tx,
-                    );
+                        attrs.remove("with-interface").unwrap_or_default(),
+                    )
+                });
+                (id, pending)
+            } else if signal == "DevicePresenceChanged" && args.child_get::<u32>(1) == 3 {
+                (args.child_get::<u32>(0), None)
+            } else {
+                return;
+            };
+            let _ = tx.try_send(Action::Decision(owner.into(), id, pending.is_some()));
+            if !daemon {
+                return;
+            }
+            let key = pending.as_ref().map(|(d, _)| d.prompt_key());
+            let empty = prompts.borrow().iter().find_map(|(k, popup)| {
+                (Some(*k) != key && popup.contains(id) && popup.remove(id)).then_some(*k)
+            });
+            if let Some(k) = empty {
+                let old = prompts.borrow_mut().remove(&k).unwrap();
+                old.window.close();
+            }
+            if let Some((device, interfaces)) = pending {
+                let key = device.prompt_key();
+                let mut open = prompts.borrow_mut();
+                let popup = open.entry(key).or_insert_with(|| {
+                    let popup = ui::Popup::new(owner.into(), &tx);
                     let weak = std::rc::Rc::downgrade(&prompts);
-                    window.connect_destroy(move |closed| {
+                    popup.window.connect_destroy(move |_| {
                         if let Some(prompts) = weak.upgrade() {
-                            let mut open = prompts.borrow_mut();
-                            if open.get(&id) == Some(closed) {
-                                open.remove(&id);
-                            }
+                            prompts.borrow_mut().remove(&key);
                         }
                     });
-                    prompts.borrow_mut().insert(id, window);
-                }
-            } else if signal == "DevicePresenceChanged" && args.child_get::<u32>(1) == 3 {
-                let id = args.child_get::<u32>(0);
-                let _ = tx.try_send(Action::Decision(owner.into(), id, false));
-                let old = prompts.borrow_mut().remove(&id);
-                if let Some(window) = old {
-                    window.close();
-                }
+                    popup
+                });
+                popup.insert(device, &interfaces);
             }
         },
     );
@@ -448,17 +458,24 @@ fn main() -> Result<()> {
                     let _ = tx.try_send(Action::Refresh);
                 }
             }
-            Action::Policy(name, device, choice) => {
+            Action::Policy(name, batch, choice) => {
                 let (bus, sender) = (bus.clone(), tx.clone());
                 tray::spawn_blocking(
                     move || {
-                        apply(
-                            &bus,
-                            &name,
-                            &device,
-                            choice != Choice::Block,
-                            choice != Choice::Once,
-                        )
+                        let mut errors = Vec::new();
+                        for device in batch {
+                            if let Err(error) = apply(
+                                &bus,
+                                &name,
+                                &device,
+                                choice != Choice::Block,
+                                choice != Choice::Once,
+                            ) {
+                                errors.push(format!("Device {}: {error:#}", device.0));
+                            }
+                        }
+                        ensure!(errors.is_empty(), "{}", errors.join("\n"));
+                        Ok(())
                     },
                     move |result| {
                         if let Err(e) = result {

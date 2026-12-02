@@ -19,6 +19,7 @@ export const tools = [
     ],
     features: [
       "Allow once, always allow, or always block an unknown USB device",
+      "Review pending devices on the same hub together in one live popup",
       "Change device policy directly in the tray, in the expandable USB port tree, or from the CLI",
       "Open the tray's shared device history with last-change times and red, struck-through rows for removed devices",
       "Review and forget saved rules even while devices are unplugged; only new implicit blocks request attention",

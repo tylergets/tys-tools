@@ -1,5 +1,11 @@
 use super::Device;
 
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub enum PromptKey {
+    Port(u32, u32),
+    Device(u32),
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Usb {
     pub raw: Device,
@@ -124,6 +130,13 @@ impl Usb {
             }
         }
         Some(route)
+    }
+
+    pub fn prompt_key(&self) -> PromptKey {
+        match self.route().as_deref() {
+            Some([bus, port, ..]) => PromptKey::Port(*bus, *port),
+            _ => PromptKey::Device(self.raw.0),
+        }
     }
 
     /// Identity constraints in the per-device rules USBGuard generates.
@@ -297,6 +310,17 @@ mod tests {
         assert_eq!(history.len(), 2);
         assert_eq!((history[0].raw.0, history[0].status), (43, "Removed"));
         assert_eq!(history[1].raw, replugged.raw);
+    }
+    #[test]
+    fn prompts_group_only_devices_on_the_same_root_port() {
+        let key = |id, port| Usb::parse((id, format!("block via-port \"{port}\""))).prompt_key();
+        let hub = key(1, "2-1");
+        assert_eq!(hub, key(2, "2-1.3"));
+        assert_eq!(hub, key(3, "2-1.4.1"));
+        assert_ne!(hub, key(4, "2-10"));
+        assert_ne!(hub, key(5, "3-1.3"));
+        assert_ne!(hub, key(6, "usb2"));
+        assert_ne!(key(7, ""), key(8, ""));
     }
     #[test]
     fn out_of_order_devices_share_their_physical_hubs() {

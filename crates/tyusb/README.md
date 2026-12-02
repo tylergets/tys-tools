@@ -5,6 +5,10 @@ When a newly connected device hits USBGuard's implicit block policy, the popup
 shows its name, USB ID, port, serial and interfaces (when available). **Allow
 once** authorizes the current connection. **Always allow** and **Always block**
 ask USBGuard to save a device rule. Closing the popup leaves the device blocked.
+Pending devices on the same external hub share a popup. Its list updates as
+devices appear or disconnect, and one choice applies to every listed device.
+Devices on separate root ports get separate popups. If USBGuard can only see
+a child after its hub is authorized, that child prompts when it appears.
 Devices matching existing rules do not prompt.
 
 | Command | Purpose |
