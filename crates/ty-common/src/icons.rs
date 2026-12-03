@@ -26,10 +26,11 @@ pub enum Tool {
     Pk,
     Notif,
     Usb,
+    Vpn,
 }
 
 impl Tool {
-    pub const ALL: [Tool; 13] = [
+    pub const ALL: [Tool; 14] = [
         Tool::Bat,
         Tool::Board,
         Tool::Key,
@@ -43,6 +44,7 @@ impl Tool {
         Tool::Pk,
         Tool::Notif,
         Tool::Usb,
+        Tool::Vpn,
     ];
 
     pub fn name(self) -> &'static str {
@@ -60,6 +62,7 @@ impl Tool {
             Tool::Pk => "typk",
             Tool::Notif => "tynotif",
             Tool::Usb => "tyusb",
+            Tool::Vpn => "tyvpn",
         }
     }
 
@@ -79,6 +82,7 @@ impl Tool {
             Tool::Pk => include_str!("../icons/typk.svg"),
             Tool::Notif => include_str!("../icons/tynotif.svg"),
             Tool::Usb => include_str!("../icons/tyusb.svg"),
+            Tool::Vpn => include_str!("../icons/tyvpn.svg"),
         }
     }
 
@@ -98,6 +102,7 @@ impl Tool {
             Tool::Pk => "dialog-password",
             Tool::Notif => "preferences-system-notifications",
             Tool::Usb => "drive-removable-media",
+            Tool::Vpn => "network-vpn",
         }
     }
 

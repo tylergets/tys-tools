@@ -8,6 +8,23 @@ const project = (name, url, role) => ({ name, url, role });
 
 export const tools = [
   {
+    name: "tyvpn",
+    desktop: "Tailscale and Mullvad VPN",
+    tagline: "Switch tailnets and choose a Mullvad exit location from the tray.",
+    summary: "Manage the primary Tailscale instance, the ragtag0 personal instance and Mullvad independently.",
+    features: [
+      "Connect, disconnect and switch saved Tailscale profiles on either daemon",
+      "Choose a Mullvad country or city and see the active tunnel and remaining account time",
+      "Read connection status from the command line without starting the tray",
+    ],
+    requirements: ["Tailscale or Mullvad CLI and its running daemon", "Tailscale operator permission; a polkit agent and pkexec for a restricted ragtag0 socket"],
+    wayland: "Works on X11 or Wayland with a StatusNotifier-compatible tray.",
+    usage: `tyvpn run
+tyvpn status`,
+    config: `ragtag_socket: /run/tailscale-personal/tailscaled.sock`,
+    nixSettings: `ragtag_socket = "/run/tailscale-personal/tailscaled.sock";`,
+  },
+  {
     name: "tyusb",
     desktop: "USBGuard and UDisks2",
     tagline: "Decide which USB devices connect and mount removable drives.",

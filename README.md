@@ -9,6 +9,7 @@ Website: <https://tys.tools> (with every tool's [dependencies](https://tys.tools
 
 | Tool | What it does |
 | --- | --- |
+| [tyvpn](crates/tyvpn) | Switch Tailscale profiles on the primary or ragtag0 instance, choose Mullvad locations, and check account time. |
 | [tyusb](crates/tyusb) | USBGuard allow/block prompts and a removable-drive automounter with mount, browse, unmount and eject controls. |
 | [tybat](crates/tybat) | Laptop and Bluetooth/device batteries in the tray, with focus-grabbing critical countdowns. |
 | [tyquote](crates/tyquote) | Syncthing-friendly personal quotes: random, latest, or today's quote; integrates with tylock. |

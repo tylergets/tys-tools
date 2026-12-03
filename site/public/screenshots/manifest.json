@@ -298,5 +298,17 @@
     "sha256": "3968c3324059ddb2d4f930a09e70cc6b91e94cb843dda1c2b12a9e60b264dda6",
     "tool": "tyusb",
     "caption": "USB device decisions in the tray"
+  },
+  "tyvpn": {
+    "version": "tyvpn 0.14.0",
+    "width": 451,
+    "height": 292,
+    "framing": "content",
+    "scene": "tyvpn",
+    "theme": "Adwaita:dark",
+    "font": "DejaVu Sans 11",
+    "sha256": "28ae612a1cdd0ae812adb299ed8c2949847ae1e92f7504542634cae0196f43f3",
+    "tool": "tyvpn",
+    "caption": "Mullvad location and account time in the VPN tray"
   }
 }

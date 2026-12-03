@@ -40,6 +40,19 @@ def prepare(tool):
         (folder / "config.yaml").write_text(content + "appearance: { font: DejaVu Sans }\n")
     bindir = home / "bin"
     bindir.mkdir()
+    if tool == "tyvpn":
+        mullvad = bindir / "mullvad"
+        mullvad.write_text(f"#!{sys.executable}\n" + '''import sys
+from datetime import datetime, timedelta, timezone
+expiry = datetime.now(timezone.utc) + timedelta(days=28, hours=4)
+print({
+    "status": "Connected\\n    Relay: se-got-wg-101\\n    Location: Gothenburg, Sweden",
+    "relay list": "Sweden (se)\\n\\tGothenburg (got) @ 57.7°N, 12°E",
+    "relay get": "Location: city got in country se",
+    "account get": "Expires at: " + expiry.strftime("%Y-%m-%d %H:%M:%S +00:00"),
+}[" ".join(sys.argv[1:])])
+''')
+        mullvad.chmod(0o755)
     gh = bindir / "gh"
     gh.write_text(f"#!{sys.executable}\n" + '''import json, sys
 from datetime import datetime, timezone

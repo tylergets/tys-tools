@@ -248,7 +248,7 @@ elif scene == "tylight-graph":
     wait_for(lambda: watcher.items, "applet")
     run("tylight", "graph")
     pump(2)
-elif tool in {"tyboard", "tykey", "tyspeak", "tylight", "tyci", "typort"}:
+elif tool in {"tyboard", "tykey", "tyspeak", "tylight", "tyci", "typort", "tyvpn"}:
     if tool == "typort":
         Path("index.html").write_text("<title>Project documentation</title><h1>Documentation</h1>")
         subprocess.Popen(["python", "-m", "http.server", "5173", "--bind", "127.0.0.1"], executable=sys.executable)
@@ -268,6 +268,8 @@ elif tool in {"tyboard", "tykey", "tyspeak", "tylight", "tyci", "typort"}:
         open_submenu(menu, "Model:")
     elif tool == "typort":
         open_submenu(menu, ":5173")
+    elif tool == "tyvpn":
+        open_submenu(menu, "Mullvad")
     elif tool == "tylight":
         open_submenu(menu, "Presets")
 elif tool == "tybat":

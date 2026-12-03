@@ -250,6 +250,11 @@
     };
 in {
   inherit workspace cargoArtifacts commonArgs craneLib src;
+  tyvpn = mkTool {
+    name = "tyvpn";
+    description = "Tray controls for Tailscale and Mullvad VPN";
+    runtimeDeps = with pkgs; [coreutils tailscale mullvad-vpn];
+  };
   tyusb = mkTool {
     name = "tyusb";
     description = "Review USBGuard devices and authorization decisions";
