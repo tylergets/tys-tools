@@ -300,15 +300,27 @@
     "caption": "USB device decisions in the tray"
   },
   "tyvpn": {
-    "version": "tyvpn 0.14.0",
-    "width": 451,
-    "height": 292,
+    "version": "tyvpn 0.14.1",
+    "width": 572,
+    "height": 628,
     "framing": "content",
     "scene": "tyvpn",
     "theme": "Adwaita:dark",
     "font": "DejaVu Sans 11",
-    "sha256": "28ae612a1cdd0ae812adb299ed8c2949847ae1e92f7504542634cae0196f43f3",
+    "sha256": "ac4dd300b3b45f4dcd83e665b814b6aa34659cbfe8f12345a3194137b9bf8aba",
     "tool": "tyvpn",
-    "caption": "Mullvad location and account time in the VPN tray"
+    "caption": "Connection overview with active profiles and Mullvad account time"
+  },
+  "tyvpn-tray": {
+    "version": "tyvpn 0.14.1",
+    "width": 591,
+    "height": 319,
+    "framing": "content",
+    "scene": "tyvpn-tray",
+    "theme": "Adwaita:dark",
+    "font": "DejaVu Sans 11",
+    "sha256": "f54e62539391890f222645ebe13cf2a729f950e9019d4db83743d89b3d274104",
+    "tool": "tyvpn",
+    "caption": "Connection states and quick actions in the tray"
   }
 }

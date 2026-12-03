@@ -3,6 +3,12 @@
 Run `nix run github:tylergets/tys-tools#tyvpn` for the tray, or append `-- status`
 for a read-only connection summary. The tray refreshes every minute; middle-click to refresh now.
 
+Open **VPN overview** from the tray to see all three connections together. Each card
+has its own controls. Search by name in the profile, exit node or Mullvad location picker.
+Choose **Any server** to pin a city, or select a hostname to pin an individual server.
+On an accessible Tailscale daemon, **Exit node** lists online exit nodes and lets you
+return to a direct connection.
+
 **Tailscale** and **ragtag0** each have their own connection and saved-profile controls.
 Disconnect leaves the account signed in. The second menu addresses the personal daemon
 at `/run/tailscale-personal/tailscaled.sock`. If its directory is restricted, **Load profiles…**,

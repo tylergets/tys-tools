@@ -269,7 +269,13 @@ elif tool in {"tyboard", "tykey", "tyspeak", "tylight", "tyci", "typort", "tyvpn
     elif tool == "typort":
         open_submenu(menu, ":5173")
     elif tool == "tyvpn":
-        open_submenu(menu, "Mullvad")
+        if scene == "tyvpn-tray":
+            open_submenu(menu, "Mullvad")
+        else:
+            item = next(child for child in menu.get_children() if child.get_label() == "VPN overview")
+            menu.popdown()
+            item.activate()
+            pump(1)
     elif tool == "tylight":
         open_submenu(menu, "Presets")
 elif tool == "tybat":

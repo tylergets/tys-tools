@@ -29,6 +29,7 @@ pub enum Instance {
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Action {
+    Overview,
     Refresh,
     Quit,
     LoadProfiles,
@@ -104,6 +105,7 @@ fn tailscale<'a>(
 pub fn action(label: &str, action: Action) -> Entry {
     use ty_common::tray::MenuIcon;
     let icon = match action {
+        Action::Overview => Some(MenuIcon::Screen),
         Action::Refresh => Some(MenuIcon::Refresh),
         Action::Quit => Some(MenuIcon::Quit),
         _ => None,
@@ -162,18 +164,55 @@ fn tail_menu(cfg: &Config, instance: Instance, load_profiles: bool, interactive:
     } else {
         let status = tailscale(cfg, instance, false, ["status", "--json"]).and_then(|s| {
             let json: serde_json::Value = serde_json::from_str(&s)?;
-            Ok(json["BackendState"]
+            let state = json["BackendState"]
                 .as_str()
                 .context("Missing BackendState")?
-                .to_owned())
+                .to_owned();
+            Ok((state, json))
         });
         match status {
-            Ok(state) => {
+            Ok((state, json)) => {
                 entries.push(Entry::Label(state.clone()));
                 if state == "Running" || state == "Starting" {
                     entries.push(tail_action("Disconnect", &["down"]));
                 } else {
                     entries.push(tail_action("Connect", &["up", "--timeout=10s"]));
+                }
+                if let Some(peers) = json["Peer"].as_object() {
+                    let mut nodes = Vec::new();
+                    let mut selected = json["ExitNodeStatus"].is_object();
+                    for peer in peers
+                        .values()
+                        .filter(|p| p["ExitNodeOption"] == true || p["ExitNode"] == true)
+                    {
+                        let Some(ip) = peer["TailscaleIPs"].get(0).and_then(|v| v.as_str()) else {
+                            continue;
+                        };
+                        let name = peer["HostName"]
+                            .as_str()
+                            .filter(|s| !s.is_empty())
+                            .unwrap_or(ip);
+                        if peer["ExitNode"] == true {
+                            entries.push(Entry::Label(format!("Exit node: {name}")));
+                            selected = true;
+                        } else if peer["Online"] == true {
+                            nodes.push((name, ip));
+                        }
+                    }
+                    nodes.sort_unstable();
+                    let mut choices = Vec::new();
+                    if selected {
+                        choices.push(tail_action(
+                            "Use direct connection",
+                            &["set", "--exit-node="],
+                        ));
+                    }
+                    for (name, ip) in nodes {
+                        choices.push(tail_action(name, &["set", &format!("--exit-node={ip}")]));
+                    }
+                    if !choices.is_empty() {
+                        entries.push(submenu("Exit node", choices));
+                    }
                 }
             }
             Err(e) => return submenu(label, vec![Entry::Label(e.to_string())]),
@@ -222,6 +261,7 @@ fn locations(text: &str) -> Vec<Entry> {
     };
     let mut entries = vec![select("Any location", &["any"])];
     let mut country = "";
+    let mut city = "";
     for line in text.lines() {
         let Some((name, rest)) = line.trim().split_once(" (") else {
             continue;
@@ -231,10 +271,24 @@ fn locations(text: &str) -> Vec<Entry> {
         };
         if !line.starts_with(char::is_whitespace) {
             country = code;
+            city = "";
             entries.push(submenu(name, vec![select("Any city", &[country])]));
         } else if code.len() == 3 && code.bytes().all(|b| b.is_ascii_lowercase()) {
+            city = code;
             if let Some(Entry::Submenu { entries, .. }) = entries.last_mut() {
-                entries.push(select(name, &[country, code]));
+                entries.push(submenu(name, vec![select("Any server", &[country, city])]));
+            }
+        } else if !city.is_empty() && name.starts_with(&format!("{country}-{city}-")) {
+            if let Some(Entry::Submenu {
+                entries: cities, ..
+            }) = entries.last_mut()
+            {
+                if let Some(Entry::Submenu {
+                    entries: servers, ..
+                }) = cities.last_mut()
+                {
+                    servers.push(select(name, &[country, city, name]));
+                }
             }
         }
     }
@@ -294,7 +348,7 @@ fn mullvad_menu(interactive: bool) -> Entry {
             .lines()
             .find_map(|s| s.trim().strip_prefix("Location:"))
         {
-            entries.push(Entry::Label(format!("Relay: {}", location.trim())));
+            entries.push(Entry::Label(format!("Preference: {}", location.trim())));
         }
     }
     if interactive {

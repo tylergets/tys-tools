@@ -41,13 +41,24 @@ def prepare(tool):
     bindir = home / "bin"
     bindir.mkdir()
     if tool == "tyvpn":
+        tailscale = bindir / "tailscale"
+        tailscale.write_text(f"#!{sys.executable}\n" + '''import json, sys
+personal = any(s.startswith("--socket=") for s in sys.argv)
+if "status" in sys.argv:
+    data = {"BackendState": "Stopped" if personal else "Running", "Peer": {}}
+else:
+    data = [{"id": name, "nickname": name, "tailnet": "example", "account": "demo", "selected": i == 0}
+            for i, name in enumerate(["Personal", "Studio"] if personal else ["Studio", "Personal"])]
+print(json.dumps(data))
+''')
+        tailscale.chmod(0o755)
         mullvad = bindir / "mullvad"
         mullvad.write_text(f"#!{sys.executable}\n" + '''import sys
 from datetime import datetime, timedelta, timezone
 expiry = datetime.now(timezone.utc) + timedelta(days=28, hours=4)
 print({
     "status": "Connected\\n    Relay: se-got-wg-101\\n    Location: Gothenburg, Sweden",
-    "relay list": "Sweden (se)\\n\\tGothenburg (got) @ 57.7°N, 12°E",
+    "relay list": "Sweden (se)\\n\\tGothenburg (got) @ 57.7°N, 12°E\\n\\t\\tse-got-wg-101 (192.0.2.1) - hosted by Example",
     "relay get": "Location: city got in country se",
     "account get": "Expires at: " + expiry.strftime("%Y-%m-%d %H:%M:%S +00:00"),
 }[" ".join(sys.argv[1:])])

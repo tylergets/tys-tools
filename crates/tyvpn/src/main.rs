@@ -1,3 +1,4 @@
+mod overview;
 mod vpn;
 
 use std::{cell::Cell, path::PathBuf, rc::Rc, sync::mpsc, thread, time::Duration};
@@ -29,6 +30,15 @@ enum Mode {
 }
 
 fn spec(mut entries: Vec<Entry>, busy: bool) -> TraySpec<Action> {
+    for entry in &mut entries {
+        if let Entry::Submenu { label, entries, .. } = entry {
+            if let Some(Entry::Label(first)) = entries.first() {
+                *label = format!("{label}  ·  {}", overview::state(first).0);
+            }
+        }
+    }
+    entries.insert(0, MenuEntry::Separator);
+    entries.insert(0, vpn::action("VPN overview", Action::Overview));
     entries.push(MenuEntry::Separator);
     entries.push(vpn::action("Refresh", Action::Refresh));
     entries.push(vpn::action("Quit", Action::Quit));
@@ -65,6 +75,9 @@ fn main() -> Result<()> {
     let (tx, rx) = tray::channel();
     let loading = || spec(vec![Entry::Label("Refreshing…".into())], true);
     let mut app = Applet::new("tyvpn", &Tool::Vpn.tray_icons(), loading(), tx.clone())?;
+    let overview = Rc::new(overview::Overview::new(tx.clone())?);
+    overview.update(&[Entry::Label("Refreshing…".into())]);
+    let view = overview.clone();
     let (work, requests) = mpsc::channel::<Action>();
     let (done, menus) = tray::channel();
     thread::spawn(move || {
@@ -81,8 +94,13 @@ fn main() -> Result<()> {
     });
     let pending = Rc::new(Cell::new(0usize));
     let remaining = pending.clone();
+    let mut last = Vec::new();
     tray::drain_actions(menus, move |menu| {
         remaining.set(remaining.get() - 1);
+        if menu != last {
+            view.update(&menu);
+            last.clone_from(&menu);
+        }
         app.update(spec(menu, remaining.get() != 0));
         ControlFlow::Continue
     });
@@ -92,6 +110,10 @@ fn main() -> Result<()> {
         ControlFlow::Continue
     });
     tray::drain_actions(rx, move |request| {
+        if request == Action::Overview {
+            overview.show();
+            return ControlFlow::Continue;
+        }
         if request == Action::Quit {
             gtk::main_quit();
             return ControlFlow::Break;

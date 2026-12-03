@@ -1,5 +1,6 @@
 {
-  "tyvpn": { "tool": "tyvpn", "caption": "Mullvad location and account time in the VPN tray" },
+  "tyvpn": { "tool": "tyvpn", "caption": "Connection overview with active profiles and Mullvad account time" },
+  "tyvpn-tray": { "tool": "tyvpn", "caption": "Connection states and quick actions in the tray" },
   "tyusb": { "tool": "tyusb", "caption": "USB device authorization" },
   "tyusb-tree": { "tool": "tyusb", "caption": "USB controllers, hubs and attached devices" },
   "tyusb-tray": { "tool": "tyusb", "caption": "USB device decisions in the tray" },

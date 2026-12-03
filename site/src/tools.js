@@ -13,6 +13,8 @@ export const tools = [
     tagline: "Switch tailnets and choose a Mullvad exit location from the tray.",
     summary: "Manage the primary Tailscale instance, the ragtag0 personal instance and Mullvad independently.",
     features: [
+      "View all three connections in one window or check their states in the tray",
+      "Search saved profiles, online Tailscale exit nodes, and Mullvad countries, cities or individual servers",
       "Connect, disconnect and switch saved Tailscale profiles on either daemon",
       "Choose a Mullvad country or city and see the active tunnel and remaining account time",
       "Read connection status from the command line without starting the tray",
