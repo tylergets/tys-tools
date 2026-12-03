@@ -58,7 +58,7 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
     let cfg = config::load::<Config>("tyvpn", cli.config)?.config;
     if matches!(cli.command, Mode::Status) {
-        for entry in vpn::snapshot(&cfg, false, false) {
+        for entry in vpn::snapshot(&cfg, None, false) {
             if let Entry::Submenu { label, entries, .. } = entry {
                 println!("{label}");
                 for line in entries {
@@ -83,7 +83,7 @@ fn main() -> Result<()> {
     thread::spawn(move || {
         for request in requests {
             let error = request.perform(&cfg).err();
-            let mut menu = vpn::snapshot(&cfg, request == Action::LoadProfiles, true);
+            let mut menu = vpn::snapshot(&cfg, Some(&request), true);
             if let Some(error) = error {
                 menu.insert(0, Entry::Label(format!("{error:#}")));
             }
@@ -110,6 +110,17 @@ fn main() -> Result<()> {
         ControlFlow::Continue
     });
     tray::drain_actions(rx, move |request| {
+        if let Action::CopyIp(ip) = &request {
+            if let Err(e) = ty_common::clipboard::set_text(ip) {
+                ty_common::notify::notify(
+                    "tyvpn",
+                    "Could not copy IP address",
+                    &e.to_string(),
+                    Duration::from_secs(4),
+                );
+            }
+            return ControlFlow::Continue;
+        }
         if request == Action::Overview {
             overview.show();
             return ControlFlow::Continue;

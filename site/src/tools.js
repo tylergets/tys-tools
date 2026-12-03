@@ -15,6 +15,7 @@ export const tools = [
     features: [
       "View all three connections in one window or check their states in the tray",
       "Search saved profiles, online Tailscale exit nodes, and Mullvad countries, cities or individual servers",
+      "See online and offline devices on each tailnet and select one to copy its Tailscale IP",
       "Connect, disconnect and switch saved Tailscale profiles on either daemon",
       "Choose a Mullvad country or city and see the active tunnel and remaining account time",
       "Read connection status from the command line without starting the tray",

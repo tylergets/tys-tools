@@ -253,7 +253,7 @@ in {
   tyvpn = mkTool {
     name = "tyvpn";
     description = "Tray controls for Tailscale and Mullvad VPN";
-    runtimeDeps = with pkgs; [coreutils tailscale mullvad-vpn];
+    runtimeDeps = waylandDeps ++ (with pkgs; [coreutils tailscale mullvad-vpn]);
   };
   tyusb = mkTool {
     name = "tyusb";

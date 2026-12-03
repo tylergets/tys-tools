@@ -9,6 +9,11 @@ Choose **Any server** to pin a city, or select a hostname to pin an individual s
 On an accessible Tailscale daemon, **Exit node** lists online exit nodes and lets you
 return to a direct connection.
 
+Open **Tailscale → Devices** to see this device, then online and offline peers in
+the current profile. Select a row to copy its Tailscale IP (IPv4 when available).
+The overview's **Devices** picker also searches by name or IP. `ragtag0` shows
+its own devices; use **Load devices…** if the personal socket requires authorization.
+
 **Tailscale** and **ragtag0** each have their own connection and saved-profile controls.
 Disconnect leaves the account signed in. The second menu addresses the personal daemon
 at `/run/tailscale-personal/tailscaled.sock`. If its directory is restricted, **Load profiles…**,

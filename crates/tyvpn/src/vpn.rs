@@ -33,6 +33,8 @@ pub enum Action {
     Refresh,
     Quit,
     LoadProfiles,
+    LoadDevices,
+    CopyIp(String),
     Tailscale(Instance, bool, Vec<String>),
     Mullvad(Vec<String>),
 }
@@ -108,6 +110,7 @@ pub fn action(label: &str, action: Action) -> Entry {
         Action::Overview => Some(MenuIcon::Screen),
         Action::Refresh => Some(MenuIcon::Refresh),
         Action::Quit => Some(MenuIcon::Quit),
+        Action::CopyIp(_) => Some(MenuIcon::Copy),
         _ => None,
     };
     Entry::Action {
@@ -135,7 +138,62 @@ struct Profile {
     selected: bool,
 }
 
-fn tail_menu(cfg: &Config, instance: Instance, load_profiles: bool, interactive: bool) -> Entry {
+fn devices(status: &serde_json::Value) -> Entry {
+    let peers = status["Peer"]
+        .as_object()
+        .into_iter()
+        .flat_map(|p| p.values());
+    let mut rows = Vec::new();
+    for (local, peer) in std::iter::once((true, &status["Self"])).chain(peers.map(|p| (false, p))) {
+        let ips = peer["TailscaleIPs"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|v| v.as_str()?.parse::<std::net::IpAddr>().ok());
+        let address = ips.min_by_key(|ip| !ip.is_ipv4());
+        let name = peer["HostName"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .or_else(|| {
+                peer["DNSName"]
+                    .as_str()
+                    .map(|s| s.trim_end_matches('.'))
+                    .filter(|s| !s.is_empty())
+            })
+            .map(str::to_owned)
+            .or_else(|| address.map(|ip| ip.to_string()));
+        let Some(name) = name else { continue };
+        let online = peer["Online"].as_bool().unwrap_or(false);
+        let state = if local {
+            "This device"
+        } else if online {
+            "Online"
+        } else {
+            "Offline"
+        };
+        let text = format!("{name}  ·  {state}");
+        let entry = match address {
+            Some(ip) => action(&format!("{text}  ·  {ip}"), Action::CopyIp(ip.to_string())),
+            None => Entry::Label(text),
+        };
+        rows.push(((!local, !online, name.to_lowercase(), address), entry));
+    }
+    rows.sort_by(|a, b| a.0.cmp(&b.0));
+    if rows.is_empty() {
+        return Entry::Label("No devices reported".into());
+    }
+    submenu(
+        &format!("Devices ({})", rows.len()),
+        rows.into_iter().map(|(_, e)| e).collect(),
+    )
+}
+
+fn tail_menu(
+    cfg: &Config,
+    instance: Instance,
+    request: Option<&Action>,
+    interactive: bool,
+) -> Entry {
     let label = match instance {
         Instance::Primary => "Tailscale",
         Instance::Ragtag => "ragtag0",
@@ -160,6 +218,13 @@ fn tail_menu(cfg: &Config, instance: Instance, load_profiles: bool, interactive:
             entries.push(tail_action("Connect…", &["up", "--timeout=10s"]));
             entries.push(tail_action("Disconnect…", &["down"]));
             entries.push(action("Load profiles…", Action::LoadProfiles));
+            if request == Some(&Action::LoadDevices) {
+                let list = tailscale(cfg, instance, true, ["status", "--json"])
+                    .and_then(|s| Ok(devices(&serde_json::from_str(&s)?)));
+                entries.push(list.unwrap_or_else(|e| Entry::Label(format!("Devices: {e}"))));
+            } else {
+                entries.push(action("Load devices…", Action::LoadDevices));
+            }
         }
     } else {
         let status = tailscale(cfg, instance, false, ["status", "--json"]).and_then(|s| {
@@ -173,6 +238,9 @@ fn tail_menu(cfg: &Config, instance: Instance, load_profiles: bool, interactive:
         match status {
             Ok((state, json)) => {
                 entries.push(Entry::Label(state.clone()));
+                if interactive && state == "Running" {
+                    entries.push(devices(&json));
+                }
                 if state == "Running" || state == "Starting" {
                     entries.push(tail_action("Disconnect", &["down"]));
                 } else {
@@ -218,7 +286,7 @@ fn tail_menu(cfg: &Config, instance: Instance, load_profiles: bool, interactive:
             Err(e) => return submenu(label, vec![Entry::Label(e.to_string())]),
         }
     }
-    if !restricted || load_profiles {
+    if !restricted || request == Some(&Action::LoadProfiles) {
         let profiles = tailscale(cfg, instance, restricted, ["switch", "--list", "--json"])
             .and_then(|s| Ok(serde_json::from_str::<Vec<Profile>>(&s)?));
         match profiles {
@@ -360,10 +428,10 @@ fn mullvad_menu(interactive: bool) -> Entry {
     submenu("Mullvad", entries)
 }
 
-pub fn snapshot(cfg: &Config, load_profiles: bool, interactive: bool) -> Vec<Entry> {
+pub fn snapshot(cfg: &Config, request: Option<&Action>, interactive: bool) -> Vec<Entry> {
     vec![
-        tail_menu(cfg, Instance::Primary, false, interactive),
-        tail_menu(cfg, Instance::Ragtag, load_profiles, interactive),
+        tail_menu(cfg, Instance::Primary, None, interactive),
+        tail_menu(cfg, Instance::Ragtag, request, interactive),
         mullvad_menu(interactive),
     ]
 }

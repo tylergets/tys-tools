@@ -46,6 +46,12 @@ def prepare(tool):
 personal = any(s.startswith("--socket=") for s in sys.argv)
 if "status" in sys.argv:
     data = {"BackendState": "Stopped" if personal else "Running", "Peer": {}}
+    if not personal:
+        data["Self"] = {"HostName": "studio", "Online": True, "TailscaleIPs": ["100.64.0.1"]}
+        data["Peer"] = {
+            "demo-laptop": {"HostName": "laptop", "Online": True, "TailscaleIPs": ["100.64.0.2"]},
+            "demo-phone": {"HostName": "phone", "Online": False, "TailscaleIPs": ["100.64.0.3"]},
+        }
 else:
     data = [{"id": name, "nickname": name, "tailnet": "example", "account": "demo", "selected": i == 0}
             for i, name in enumerate(["Personal", "Studio"] if personal else ["Studio", "Personal"])]
