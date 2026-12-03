@@ -4,6 +4,7 @@ import deps from "virtual:cargo-deps";
 import ToolIcon from "../ToolIcon.vue";
 import CodeBlock from "../CodeBlock.vue";
 
+const inspirations = tools.flatMap(tool => tool.inspirations ?? []);
 const tryOne = `# try one
 nix run github:tylergets/tys-tools#tyshot
 
@@ -66,7 +67,7 @@ cargo run -p tyboard -- run`;
 
   <h2>Inspired by</h2>
   <p>
-    <template v-for="(credit, i) in tools.flatMap(t => t.inspirations)" :key="credit.url">
+    <template v-for="(credit, i) in inspirations" :key="credit.url">
       <template v-if="i"> · </template><a :href="credit.url" :title="credit.role">{{ credit.name }}</a>
     </template>
   </p>
