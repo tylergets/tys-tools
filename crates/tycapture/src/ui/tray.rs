@@ -467,7 +467,7 @@ impl App {
             .fit_for_encoding(screen_width, screen_height)
             .context("selected area is not visible on screen")?;
         let (capture, final_output) = output_paths(
-            &self.config.recording.resolved_output_dir()?,
+            &self.config.recording.ensure_output_dir()?,
             &options.base_name,
             options.format,
         );
@@ -768,8 +768,7 @@ impl App {
     // ---- Misc -----------------------------------------------------------------------------
 
     fn open_folder(&self) {
-        let result = self.config.recording.resolved_output_dir().and_then(|dir| {
-            std::fs::create_dir_all(&dir)?;
+        let result = self.config.recording.ensure_output_dir().and_then(|dir| {
             Command::new("xdg-open").arg(&dir).spawn()?;
             Ok(())
         });

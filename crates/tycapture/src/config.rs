@@ -270,14 +270,17 @@ impl RecordingConfig {
         Ok(())
     }
 
-    pub fn resolved_output_dir(&self) -> Result<PathBuf> {
+    pub fn ensure_output_dir(&self) -> Result<PathBuf> {
         let home = dirs::home_dir().context("unable to resolve home directory")?;
-        Ok(match &self.output_dir {
+        let dir = match &self.output_dir {
             Some(dir) => expand_home(dir, &home),
             None => dirs::video_dir()
                 .unwrap_or_else(|| home.join("Videos"))
                 .join("tycapture"),
-        })
+        };
+        std::fs::create_dir_all(&dir)
+            .with_context(|| format!("failed to create output directory: {}", dir.display()))?;
+        Ok(dir)
     }
 }
 

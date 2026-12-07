@@ -274,6 +274,7 @@ snippets = [
       "NVENC or VAAPI hardware encoding, libx264 fallback",
       "Zoom on clicks that follows the pointer, saved as a separate copy",
       "Optional intro card with title and logo",
+      "Creates the output folder and any missing parent folders when recording starts",
       "Crash-safe: captures losslessly first, compresses in the background",
       "Pauses dunst notifications while recording",
       "Live status output for polybar, eww and other bars",

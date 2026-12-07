@@ -1,5 +1,4 @@
 use std::collections::VecDeque;
-use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::os::fd::{AsRawFd, OwnedFd};
 use std::os::unix::process::CommandExt;
@@ -77,12 +76,6 @@ impl Recording {
         encoder: &VideoEncoder,
         output: PathBuf,
     ) -> Result<Self> {
-        if let Some(parent) = output.parent() {
-            fs::create_dir_all(parent).with_context(|| {
-                format!("failed to create output directory: {}", parent.display())
-            })?;
-        }
-
         let inputs = AudioInputs {
             microphone: options.microphone.clone(),
             system: options.system_audio.then(audio::default_monitor_source),
