@@ -30,6 +30,8 @@ pub mod process;
 pub mod screen;
 #[cfg(target_os = "linux")]
 pub mod screenlock;
+#[cfg(target_os = "linux")]
+pub mod screenshot;
 pub mod session;
 pub mod status;
 #[cfg(target_os = "linux")]

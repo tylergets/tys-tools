@@ -11,7 +11,6 @@ use anyhow::{Context, Result};
 use gtk::cairo;
 use gtk::gdk_pixbuf::{Colorspace, Pixbuf};
 use gtk::glib;
-use gtk::prelude::*;
 
 use crate::selection::{PixelRect, Rect};
 use ty_common::frame::Frame;
@@ -103,17 +102,7 @@ pub struct Canvas {
 
 impl Canvas {
     pub fn new(snapshot: Pixbuf, scale: f64, blur_radius: usize) -> Result<Self> {
-        let surface =
-            cairo::ImageSurface::create(cairo::Format::Rgb24, snapshot.width(), snapshot.height())
-                .context("failed to create an image surface")?;
-        {
-            let cr = cairo::Context::new(&surface).context("failed to create a cairo context")?;
-            cr.set_source_pixbuf(&snapshot, 0.0, 0.0);
-            cr.paint().context("failed to paint the snapshot")?;
-        }
-        surface.flush();
-        // Device scale makes one surface unit one logical pixel.
-        surface.set_device_scale(scale, scale);
+        let surface = ty_common::screenshot::surface(&snapshot, scale)?;
         Ok(Self {
             snapshot,
             surface,

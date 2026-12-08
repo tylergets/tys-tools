@@ -42,31 +42,33 @@ watch(() => props.name, () => { configFormat.value = "nix"; });
       <p>{{ tool.storage }}</p>
     </template>
 
-    <h2>{{ tool.configTool ? `${tool.configTool} integration` : "Config" }}</h2>
-    <div class="config-switcher" role="group" aria-label="Configuration format">
-      <button
-        v-for="format in ['nix', 'yaml']"
-        :key="format"
-        type="button"
-        :aria-pressed="configFormat === format"
-        aria-controls="config-example"
-        @click="configFormat = format"
-      >{{ format === "nix" ? "Nix" : "YAML" }}</button>
-    </div>
-    <p v-if="configFormat === 'nix'">
-      Home Manager configuration. Add <code>inputs</code> and <code>config</code> to your module arguments;
-      the module writes the YAML config for you.
-    </p>
-    <p v-else>
-      YAML, read from <code>./{{ tool.configTool ?? tool.name }}.yaml</code> or
-      <code>~/.config/{{ tool.configTool ?? tool.name }}/config.yaml</code>.
-    </p>
-    <div id="config-example">
-      <CodeBlock
-        :code="configFormat === 'nix' ? nixConfig(tool) : tool.config"
-        :lang="configFormat"
-      />
-    </div>
+    <template v-if="tool.config">
+      <h2>{{ tool.configTool ? `${tool.configTool} integration` : "Config" }}</h2>
+      <div class="config-switcher" role="group" aria-label="Configuration format">
+        <button
+          v-for="format in ['nix', 'yaml']"
+          :key="format"
+          type="button"
+          :aria-pressed="configFormat === format"
+          aria-controls="config-example"
+          @click="configFormat = format"
+        >{{ format === "nix" ? "Nix" : "YAML" }}</button>
+      </div>
+      <p v-if="configFormat === 'nix'">
+        Home Manager configuration. Add <code>inputs</code> and <code>config</code> to your module arguments;
+        the module writes the YAML config for you.
+      </p>
+      <p v-else>
+        YAML, read from <code>./{{ tool.configTool ?? tool.name }}.yaml</code> or
+        <code>~/.config/{{ tool.configTool ?? tool.name }}/config.yaml</code>.
+      </p>
+      <div id="config-example">
+        <CodeBlock
+          :code="configFormat === 'nix' ? nixConfig(tool) : tool.config"
+          :lang="configFormat"
+        />
+      </div>
+    </template>
 
     <template v-if="tool.integration">
       <h2>{{ tool.name === "tyquote" ? "tylock integration" : "Desktop integration" }}</h2>

@@ -14,6 +14,7 @@
   "tycapture": { "tool": "tycapture", "caption": "Recording setup" },
   "tycapture-tray": { "tool": "tycapture", "caption": "Recording menu" },
   "tycapture-recording": { "tool": "tycapture", "caption": "Recording controls" },
+  "tyocr": { "tool": "tyocr", "caption": "Selecting text to copy" },
   "tyshot": { "tool": "tyshot", "caption": "Region selection" },
   "tyshot-tray": { "tool": "tyshot", "caption": "Capture menu" },
   "tyshot-annotate": { "tool": "tyshot", "caption": "Arrows and annotations" },

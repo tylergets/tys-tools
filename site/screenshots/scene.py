@@ -297,7 +297,7 @@ elif tool == "tycapture":
 elif scene == "tyshot-tray":
     app = launch("tyshot", "tray")
     menu = tray_menu()
-elif tool == "tyshot":
+elif tool in {"tyshot", "tyocr"}:
     # Use a real GTK window as the subject, then select it with the actual overlay.
     note = Gtk.Window(title="A small improvement")
     note.set_default_size(640, 380)
@@ -310,9 +310,12 @@ elif tool == "tyshot":
     note.add(text)
     note.show_all()
     pump(.5)
-    app = launch("tyshot", "gui")
+    app = launch("tyocr") if tool == "tyocr" else launch("tyshot", "gui")
     pump(1)
-    run("xdotool", "mousemove", "250", "160", "mousedown", "1", "mousemove", "950", "620", "mouseup", "1")
+    if tool == "tyocr":
+        run("xdotool", "mousemove", "420", "300", "mousedown", "1", "mousemove", "790", "480")
+    else:
+        run("xdotool", "mousemove", "250", "160", "mousedown", "1", "mousemove", "950", "620", "mouseup", "1")
     pump(.5)
     if scene == "tyshot-annotate":
         for key, start, end in [("r", (420, 325), (785, 465)), ("a", (810, 505), (715, 425))]:
@@ -385,7 +388,8 @@ else:
 
 if app.poll() is not None:
     raise RuntimeError(f"{tool} exited before capture ({app.returncode})")
-run("xdotool", "mousemove", "1180", "780")
+if tool != "tyocr":
+    run("xdotool", "mousemove", "1180", "780")
 pump(.2)
 image = snapshot()
 bounds = ImageChops.difference(image, baseline).getbbox()
@@ -396,7 +400,7 @@ if max(high - low for low, high in image.getextrema()) < 8:
 # Menus and dialogs need a close-up, not a made-up desktop frame. Keep native
 # window decorations where the app actually has them. Screen-wide UIs stay wide.
 framing = "full-screen"
-if tool not in {"tylock", "tyshot"} or scene == "tyshot-tray":
+if tool not in {"tylock", "tyshot", "tyocr"} or scene == "tyshot-tray":
     if scene == "tybat":
         bounds = (320, 245, 880, 555)  # critical popup; exclude the dimming surface
     else:
@@ -409,6 +413,13 @@ if tool not in {"tylock", "tyshot"} or scene == "tyshot-tray":
     left, top, right, bottom = bounds
     image = image.crop((max(0, left - 12), max(0, top - 12), min(1200, right + 12), min(800, bottom + 12)))
     framing = "content"
+if tool == "tyocr":
+    run("xdotool", "mouseup", "1")
+    if app.wait(timeout=15) != 0:
+        raise RuntimeError("tyocr failed to copy the selected text")
+    copied = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).wait_for_text() or ""
+    if "Keep the useful parts" not in copied:
+        raise RuntimeError(f"Unexpected OCR result: {copied!r}")
 image.save(f"/output/{scene}.png")
 version = run(tool, "--version").strip()
 Path(f"/output/{scene}.json").write_text(json.dumps({"version": version, "width": image.width, "height": image.height, "framing": framing, "scene": scene, "theme": "Adwaita:dark", "font": "DejaVu Sans 11"}, indent=2) + "\n")

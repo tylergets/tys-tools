@@ -340,6 +340,18 @@ audio = {
 zoom.enabled = true;`,
   },
   {
+    name: "tyocr",
+    desktop: "Screen text recognition",
+    tagline: "Copy text from anywhere on screen.",
+    summary: "Drag around text on the frozen screen and release to copy it. Tesseract recognizes the text locally.",
+    features: ["Shares tyshot’s region and window selector", "Escape or right-click cancels", "Empty results leave the clipboard unchanged"],
+    requirements: ["Tesseract with English language data", "X11, or Wayland with screencopy, layer-shell, grim and wl-copy"],
+    usage: `tyocr
+
+# i3 / sway keybinding
+bindsym $mod+Shift+t exec tyocr`,
+  },
+  {
     name: "tyshot",
     desktop: "Screenshots and annotations",
     inspirations: [project("Flameshot", "https://flameshot.org/", "region capture, annotations and pinned screenshots")],

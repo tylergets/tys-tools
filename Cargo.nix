@@ -153,6 +153,16 @@ rec {
       # File a bug if you depend on any for non-debug work!
       debug = internal.debugCrate { inherit packageId; };
     };
+    "tyocr" = rec {
+      packageId = "tyocr";
+      build = internal.buildRustCrateWithFeatures {
+        packageId = "tyocr";
+      };
+
+      # Debug support which might change between releases.
+      # File a bug if you depend on any for non-debug work!
+      debug = internal.debugCrate { inherit packageId; };
+    };
     "typk" = rec {
       packageId = "typk";
       build = internal.buildRustCrateWithFeatures {
@@ -8819,6 +8829,39 @@ rec {
           {
             name = "serde_json";
             packageId = "serde_json";
+          }
+          {
+            name = "ty-common";
+            packageId = "ty-common";
+          }
+        ];
+
+      };
+      "tyocr" = rec {
+        crateName = "tyocr";
+        version = "0.15.0";
+        edition = "2021";
+        crateBin = [
+          {
+            name = "tyocr";
+            path = "src/main.rs";
+            requiredFeatures = [ ];
+          }
+        ];
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ./crates/tyocr; };
+        dependencies = [
+          {
+            name = "anyhow";
+            packageId = "anyhow";
+          }
+          {
+            name = "clap";
+            packageId = "clap";
+            features = [ "derive" ];
+          }
+          {
+            name = "gtk";
+            packageId = "gtk";
           }
           {
             name = "ty-common";

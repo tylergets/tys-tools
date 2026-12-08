@@ -304,6 +304,12 @@ in {
     runtimeDeps = with pkgs; [ffmpeg-full pulseaudio dunst i3 grim wf-recorder];
   };
 
+  tyocr = mkTool {
+    name = "tyocr";
+    description = "Select screen text and copy it to the clipboard";
+    runtimeDeps = waylandDeps ++ (with pkgs; [grim (tesseract.override {enableLanguages = ["eng"];})]);
+  };
+
   tyshot = mkTool {
     name = "tyshot";
     description = "Screenshot and annotation tool (X11 and Wayland)";

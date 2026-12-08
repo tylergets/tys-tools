@@ -2846,6 +2846,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "tyocr"
+version = "0.15.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "gtk",
+ "ty-common",
+]
+
+[[package]]
 name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

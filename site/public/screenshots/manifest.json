@@ -334,5 +334,17 @@
     "sha256": "f585c2417b3a50745706e2b6abe3fd94b7d80385c0fb0373190e0721516cad43",
     "tool": "tymail",
     "caption": "Unread mail and notification controls in the tray"
+  },
+  "tyocr": {
+    "version": "tyocr 0.14.2",
+    "width": 1200,
+    "height": 800,
+    "framing": "full-screen",
+    "scene": "tyocr",
+    "theme": "Adwaita:dark",
+    "font": "DejaVu Sans 11",
+    "sha256": "ee5ded880c8f623b10ed72ef01a7a3f417df20e0d50839c96d1b14507d5fa095",
+    "tool": "tyocr",
+    "caption": "Selecting text to copy"
   }
 }

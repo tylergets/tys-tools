@@ -8,10 +8,10 @@ use std::time::Duration;
 
 use anyhow::{bail, Context, Result};
 use clap::Parser;
-use gtk::gdk_pixbuf::{Colorspace, Pixbuf};
+use gtk::gdk_pixbuf::Pixbuf;
 use gtk::glib;
 use ty_common::clipboard;
-use ty_common::screen::ScreenRect;
+use ty_common::screenshot;
 use tyshot::config::AppConfig;
 use tyshot::overlay::{self, Action, Capture};
 use tyshot::{opencode, output};
@@ -56,7 +56,7 @@ fn gui(config_path: Option<std::path::PathBuf>, args: GuiArgs) -> Result<ExitCod
     let config = load_config(config_path)?;
     ty_common::tray::init_gtk()?;
     let snapshot = take_snapshot(args.delay)?;
-    let windows = visible_windows();
+    let windows = screenshot::visible_windows();
 
     let result: Rc<RefCell<Option<Capture>>> = Rc::default();
     {
@@ -164,29 +164,7 @@ fn take_snapshot(delay: f64) -> Result<Pixbuf> {
         bail!("--delay must be between 0 and 3600 seconds");
     }
     std::thread::sleep(Duration::from_secs_f64(delay));
-    let shot = ty_common::screen::screenshot().context("failed to snapshot the screen")?;
-    let image = Pixbuf::from_bytes(
-        &glib::Bytes::from_owned(shot.rgb),
-        Colorspace::Rgb,
-        false,
-        8,
-        shot.width as i32,
-        shot.height as i32,
-        shot.width as i32 * 3,
-    );
-    Ok(image)
-}
-
-/// Visible windows (topmost first), for snapping. A convenience: without it, selection still
-/// works by dragging.
-fn visible_windows() -> Vec<ScreenRect> {
-    match ty_common::wm::visible_windows() {
-        Ok(windows) => windows.into_iter().map(|window| window.rect).collect(),
-        Err(err) => {
-            eprintln!("warning: could not list windows for snapping: {err:#}");
-            Vec::new()
-        }
-    }
+    screenshot::snapshot()
 }
 
 /// Write the image to stdout as PNG (for `--raw`; no clipboard, file or notification).

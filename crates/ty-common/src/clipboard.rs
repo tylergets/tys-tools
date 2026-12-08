@@ -72,6 +72,18 @@ pub fn copy_png_detached(png: &[u8]) -> Result<()> {
     if session::is_wayland() {
         return wl_copy(Some(PNG_TARGET), png);
     }
+    copy_detached(png)
+}
+
+/// Like `copy_png_detached`, for a caller whose helper subcommand runs `serve_text`.
+pub fn copy_text_detached(text: &str) -> Result<()> {
+    if session::is_wayland() {
+        return wl_copy(Some(TEXT_TYPES[0]), text.as_bytes());
+    }
+    copy_detached(text.as_bytes())
+}
+
+fn copy_detached(data: &[u8]) -> Result<()> {
     let exe = std::env::current_exe().context("failed to find our own executable")?;
     let mut child = Command::new(exe)
         .arg(SERVE_COMMAND)
@@ -88,8 +100,8 @@ pub fn copy_png_detached(png: &[u8]) -> Result<()> {
         .stdin
         .take()
         .context("no stdin for the clipboard helper")?
-        .write_all(png)
-        .context("failed to send the image to the clipboard helper")?;
+        .write_all(data)
+        .context("failed to send data to the clipboard helper")?;
 
     let mut line = String::new();
     BufReader::new(
@@ -124,8 +136,16 @@ impl Drop for OwnershipGuard {
 
 /// Body of the [`SERVE_COMMAND`] helper (X11): read a PNG from stdin and serve it.
 pub fn serve() -> Result<()> {
+    serve_targets(&[PNG_TARGET])
+}
+
+pub fn serve_text() -> Result<()> {
+    serve_targets(TEXT_TYPES)
+}
+
+fn serve_targets(types: &[&str]) -> Result<()> {
     let mut stdout = std::io::stdout();
-    let clipboard = match take_clipboard() {
+    let clipboard = match take_clipboard(types) {
         Ok(clipboard) => clipboard,
         Err(err) => {
             let _ = writeln!(stdout, "{err:#}");
@@ -153,26 +173,33 @@ pub fn serve() -> Result<()> {
     Ok(())
 }
 
-fn take_clipboard() -> Result<gtk::Clipboard> {
-    let mut png = Vec::new();
+fn take_clipboard(types: &[&str]) -> Result<gtk::Clipboard> {
+    let mut data = Vec::new();
     std::io::stdin()
-        .read_to_end(&mut png)
-        .context("failed to read the image")?;
-    if png.is_empty() {
-        bail!("no image data");
+        .read_to_end(&mut data)
+        .context("failed to read clipboard data")?;
+    if data.is_empty() {
+        bail!("no clipboard data");
     }
-
     gtk::init().context("failed to initialize GTK")?;
     let clipboard = gtk_clipboard()?;
-    let targets = [gtk::TargetEntry::new(
-        PNG_TARGET,
-        gtk::TargetFlags::empty(),
-        0,
-    )];
+    let targets: Vec<_> = types
+        .iter()
+        .map(|mime| gtk::TargetEntry::new(mime, gtk::TargetFlags::empty(), 0))
+        .collect();
+    let text = if types == TEXT_TYPES {
+        Some(std::str::from_utf8(&data)?.to_owned())
+    } else {
+        None
+    };
     let guard = OwnershipGuard;
     let owned = clipboard.set_with_data(&targets, move |_, selection, _| {
         let _ = &guard;
-        selection.set(&selection.target(), 8, &png);
+        if let Some(text) = &text {
+            selection.set_text(text);
+        } else {
+            selection.set(&selection.target(), 8, &data);
+        }
     });
     if !owned {
         bail!("failed to take the clipboard");

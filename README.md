@@ -18,6 +18,7 @@ Website: <https://tys.tools> (with every tool's [dependencies](https://tys.tools
 | [tyboard](crates/tyboard) | Clipboard history in your tray, with a rofi picker. |
 | [tykey](crates/tykey) | Text expansion in every app. |
 | [tycapture](crates/tycapture) | Screen recording of the screen, a region or one window, with zoom on clicks. |
+| [tyocr](crates/tyocr) | Select screen text and copy it to the clipboard. |
 | [tyshot](crates/tyshot) | Screenshots you can mark up with arrows, text and blur. |
 | [tyspeak](crates/tyspeak) | Dictation that stays on your machine. |
 | [tytts](crates/tytts) | Local speech with Pocket TTS, Zonos3-Mini, Kokoro, Piper, or Qwen3-TTS; clone recordings, choose voices, and download models automatically. |

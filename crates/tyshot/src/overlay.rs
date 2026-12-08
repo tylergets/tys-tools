@@ -16,7 +16,8 @@ use gtk::cairo;
 use gtk::gdk;
 use gtk::gdk_pixbuf::Pixbuf;
 use ty_common::overlay::Overlay;
-use ty_common::screen::{self, ScreenRect};
+use ty_common::screen::ScreenRect;
+use ty_common::screenshot::{self, RegionSelector, MIN_DRAG};
 
 use crate::annotate::{self, Annotation, Canvas, Style};
 use crate::config::AppConfig;
@@ -30,9 +31,6 @@ const HIT_SLOP: f64 = 8.0;
 const HANDLE_RADIUS: f64 = 4.5;
 /// Below this size (logical px) edge-midpoint handles are hidden to keep corners grabbable.
 const MID_HANDLES_MIN: f64 = 40.0;
-/// A drag smaller than this is a click: it selects the window under the pointer (or clears
-/// the selection) instead.
-const MIN_DRAG: f64 = 3.0;
 const HINT: &str =
     "Click a window or drag to select   ·   Enter / Ctrl+C copy   ·   Ctrl+S save   ·   Esc cancel";
 /// Pen and highlighter points closer than this (logical px) to the previous one are skipped.
@@ -174,7 +172,7 @@ struct State {
     /// Text being typed; it becomes an annotation when committed.
     editing: Option<TextEdit>,
     /// Windows visible in the snapshot, topmost first (logical px, clipped to the screen).
-    windows: Vec<Rect>,
+    selector: RegionSelector,
     /// The window under the pointer, shown while there is no selection; a click selects it.
     hover_window: Option<Rect>,
     hover: Option<Button>,
@@ -276,14 +274,6 @@ impl State {
             .unwrap_or(0)
             + 1
     }
-
-    /// The topmost window under `point`.
-    fn window_at(&self, point: (f64, f64)) -> Option<Rect> {
-        self.windows
-            .iter()
-            .find(|rect| rect.contains(point))
-            .copied()
-    }
 }
 
 /// Show the overlay over `snapshot` (the whole screen, see `ty_common::screen`). `windows`
@@ -300,24 +290,9 @@ pub fn select(
     let (width, height) = overlay.size();
     // The snapshot can be larger than the overlay (HiDPI): one logical pixel covers this many
     // snapshot pixels.
-    let scale = (f64::from(snapshot.width()) / width).max(1.0);
+    let scale = screenshot::scale(&snapshot, width);
     let blur_radius = (f64::from(config.annotation.blur_radius) * scale).round() as usize;
-    let screen_scale = screen::logical_scale();
-    let windows = windows
-        .into_iter()
-        .map(|window| {
-            let logical = |value: i64| value as f64 / screen_scale;
-            Rect::from_corners(
-                (logical(window.x.into()), logical(window.y.into())),
-                (
-                    logical(i64::from(window.x) + i64::from(window.width)),
-                    logical(i64::from(window.y) + i64::from(window.height)),
-                ),
-            )
-            .clamp_to(width, height)
-        })
-        .filter(|rect| rect.width() >= MIN_DRAG && rect.height() >= MIN_DRAG)
-        .collect();
+    let selector = RegionSelector::new(windows, width, height);
 
     let state = Rc::new(RefCell::new(State {
         canvas: Canvas::new(snapshot, scale, blur_radius)?,
@@ -331,7 +306,7 @@ pub fn select(
         undone: Vec::new(),
         pending: None,
         editing: None,
-        windows,
+        selector,
         hover_window: None,
         hover: None,
         pointer: None,
@@ -602,7 +577,7 @@ fn on_motion(window: &Overlay, s: &mut State, (x, y): (f64, f64)) {
                 }
             };
             let hover_window = match s.selection {
-                None => s.window_at((x, y)),
+                None => s.selector.window_at((x, y)),
                 Some(_) => None,
             };
             if hover_window != s.hover_window {
@@ -620,7 +595,7 @@ fn on_motion(window: &Overlay, s: &mut State, (x, y): (f64, f64)) {
             return;
         }
         Some(Drag::Create { anchor }) => {
-            s.selection = Some(Rect::from_corners(anchor, (cx, cy)));
+            s.selection = Some(s.selector.region(anchor, (cx, cy)));
         }
         Some(Drag::Move { start, original }) => {
             s.selection = Some(original.translate_within(x - start.0, y - start.1, width, height));
@@ -652,16 +627,14 @@ fn on_release(window: &Overlay, s: &mut State) {
         if let Some(annotation) = s.pending.take() {
             s.push_annotation(annotation);
         }
+    } else if let Drag::Create { anchor } = drag {
+        s.selection = s.selector.finish(anchor, s.selection);
+        s.hover_window = None;
     } else if s
         .selection
         .is_some_and(|rect| rect.width() < MIN_DRAG || rect.height() < MIN_DRAG)
     {
-        // A click without a drag selects the window under it; a resize down to nothing
-        // clears the selection.
-        s.selection = match drag {
-            Drag::Create { anchor } => s.window_at(anchor),
-            _ => None,
-        };
+        s.selection = None;
         s.hover_window = None;
     }
     window.queue_draw();
@@ -880,14 +853,7 @@ fn draw(cr: &cairo::Context, s: &mut State) {
         (None, None) => s.hover_window.map(|rect| snap(&rect, s.scale)),
         _ => None,
     };
-    cr.set_fill_rule(cairo::FillRule::EvenOdd);
-    cr.rectangle(0.0, 0.0, s.width, s.height);
-    if let Some(rect) = selection.or(hover_window) {
-        cr.rectangle(rect.x0, rect.y0, rect.width(), rect.height());
-    }
-    cr.set_source_rgba(0.0, 0.0, 0.0, s.dim);
-    let _ = cr.fill();
-    cr.set_fill_rule(cairo::FillRule::Winding);
+    s.selector.shade(cr, selection.or(hover_window), s.dim);
 
     let Some(rect) = selection else {
         if let Some(rect) = hover_window {
