@@ -322,5 +322,17 @@
     "sha256": "f54e62539391890f222645ebe13cf2a729f950e9019d4db83743d89b3d274104",
     "tool": "tyvpn",
     "caption": "Connection states and quick actions in the tray"
+  },
+  "tymail": {
+    "version": "tymail 0.15.0",
+    "width": 260,
+    "height": 137,
+    "framing": "content",
+    "scene": "tymail",
+    "theme": "Adwaita:dark",
+    "font": "DejaVu Sans 11",
+    "sha256": "f585c2417b3a50745706e2b6abe3fd94b7d80385c0fb0373190e0721516cad43",
+    "tool": "tymail",
+    "caption": "Unread mail and notification controls in the tray"
   }
 }

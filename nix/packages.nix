@@ -11,6 +11,7 @@
     inherit root;
     fileset = lib.fileset.unions [
       (craneLib.fileset.commonCargoSources root)
+      ../crates/tymail/src/imap.py
       (lib.fileset.fileFilter (file: file.hasExt "svg") ../crates)
     ];
   };
@@ -250,6 +251,11 @@
     };
 in {
   inherit workspace cargoArtifacts commonArgs craneLib src;
+  tymail = mkTool {
+    name = "tymail";
+    description = "Multi-account IMAP inbox tray";
+    runtimeDeps = [pkgs.python3];
+  };
   tyvpn = mkTool {
     name = "tyvpn";
     description = "Tray controls for Tailscale and Mullvad VPN";

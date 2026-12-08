@@ -8,6 +8,32 @@ const project = (name, url, role) => ({ name, url, role });
 
 export const tools = [
   {
+    name: "tymail",
+    desktop: "IMAP inboxes",
+    inspirations: [project("Mailnag", "https://github.com/pulb/mailnag", "desktop mail notifications")],
+    tagline: "Open unread messages from the tray.",
+    summary: "Check several IMAP inboxes and jump straight to a Gmail conversation in the right account.",
+    features: ["Sender and subject for the newest 30 unread messages per account", "New mail notifications with a persistent mute", "Read-only checks over TLS"],
+    requirements: ["IMAP accounts with password files (app password for Gmail)", "Python 3, notify-send, xdg-open and a StatusNotifier tray"],
+    wayland: "Works on X11 or Wayland with a StatusNotifier tray.",
+    usage: `tymail run
+tymail status     # unread count
+tymail list       # cached inboxes as JSON
+tymail refresh`,
+    config: `accounts:
+  Personal:
+    server: imap.gmail.com
+    user: me@example.com
+    passwordFile: /run/secrets/gmail
+    webmailUrl: https://mail.google.com/mail/?authuser=me@example.com#inbox`,
+    nixSettings: `accounts.Personal = {
+  server = "imap.gmail.com";
+  user = "me@example.com";
+  passwordFile = "/run/secrets/gmail";
+  webmailUrl = "https://mail.google.com/mail/?authuser=me@example.com#inbox";
+};`,
+  },
+  {
     name: "tyvpn",
     desktop: "Tailscale and Mullvad VPN",
     tagline: "Switch tailnets and choose a Mullvad exit location from the tray.",

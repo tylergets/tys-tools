@@ -22,6 +22,7 @@ pub enum Tool {
     Light,
     Gesture,
     Port,
+    Mail,
     Ci,
     Pk,
     Notif,
@@ -30,7 +31,7 @@ pub enum Tool {
 }
 
 impl Tool {
-    pub const ALL: [Tool; 14] = [
+    pub const ALL: [Tool; 15] = [
         Tool::Bat,
         Tool::Board,
         Tool::Key,
@@ -40,6 +41,7 @@ impl Tool {
         Tool::Light,
         Tool::Gesture,
         Tool::Port,
+        Tool::Mail,
         Tool::Ci,
         Tool::Pk,
         Tool::Notif,
@@ -58,6 +60,7 @@ impl Tool {
             Tool::Light => "tylight",
             Tool::Gesture => "tygesture",
             Tool::Port => "typort",
+            Tool::Mail => "tymail",
             Tool::Ci => "tyci",
             Tool::Pk => "typk",
             Tool::Notif => "tynotif",
@@ -78,6 +81,7 @@ impl Tool {
             Tool::Light => include_str!("../icons/tylight.svg"),
             Tool::Gesture => include_str!("../icons/tygesture.svg"),
             Tool::Port => include_str!("../icons/typort.svg"),
+            Tool::Mail => include_str!("../icons/tymail.svg"),
             Tool::Ci => include_str!("../icons/tyci.svg"),
             Tool::Pk => include_str!("../icons/typk.svg"),
             Tool::Notif => include_str!("../icons/tynotif.svg"),
@@ -98,6 +102,7 @@ impl Tool {
             Tool::Light => "weather-clear-night",
             Tool::Gesture => "input-touchpad",
             Tool::Port => "network-server",
+            Tool::Mail => "mail-unread",
             Tool::Ci => "emblem-synchronizing",
             Tool::Pk => "dialog-password",
             Tool::Notif => "preferences-system-notifications",

@@ -1,4 +1,5 @@
 {
+  "tymail": { "tool": "tymail", "caption": "Unread mail and notification controls in the tray" },
   "tyvpn": { "tool": "tyvpn", "caption": "Connection overview with active profiles and Mullvad account time" },
   "tyvpn-tray": { "tool": "tyvpn", "caption": "Connection states and quick actions in the tray" },
   "tyusb": { "tool": "tyusb", "caption": "USB device authorization" },

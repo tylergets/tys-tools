@@ -133,6 +133,16 @@ rec {
       # File a bug if you depend on any for non-debug work!
       debug = internal.debugCrate { inherit packageId; };
     };
+    "tymail" = rec {
+      packageId = "tymail";
+      build = internal.buildRustCrateWithFeatures {
+        packageId = "tymail";
+      };
+
+      # Debug support which might change between releases.
+      # File a bug if you depend on any for non-debug work!
+      debug = internal.debugCrate { inherit packageId; };
+    };
     "tynotif" = rec {
       packageId = "tynotif";
       build = internal.buildRustCrateWithFeatures {
@@ -968,9 +978,9 @@ rec {
       };
       "cc" = rec {
         crateName = "cc";
-        version = "1.12.0";
+        version = "1.13.0";
         edition = "2021";
-        sha256 = "0rldgzb9pvp7gl1kvjm7cc8716qpr51dk7lswixlcb8bk3r5rr4m";
+        sha256 = "0kizvkpv2p1pcafxycf7p0lxgvjgbgyzlglghjg0vzg8k8lybd2k";
         dependencies = [
           {
             name = "find-msvc-tools";
@@ -1383,9 +1393,9 @@ rec {
       };
       "console" = rec {
         crateName = "console";
-        version = "0.16.6";
-        edition = "2021";
-        sha256 = "1qv4mgi3kyvasw15mj9lcn14skrqg6m4vbxmm0kc24scfxb4jsp9";
+        version = "0.16.8";
+        edition = "2024";
+        sha256 = "1wvj9ygdxj16127b3hd59h9xnvlxlz2lznczj6z62l0cwx6hlxfx";
         dependencies = [
           {
             name = "encode_unicode";
@@ -1403,10 +1413,9 @@ rec {
             optional = true;
           }
           {
-            name = "windows-sys";
-            packageId = "windows-sys 0.61.2";
+            name = "windows-link";
+            packageId = "windows-link 0.101.0";
             target = { target, features }: (target."windows" or false);
-            features = [ "Win32_Foundation" "Win32_System_Console" "Win32_Storage_FileSystem" "Win32_UI_Input_KeyboardAndMouse" ];
           }
         ];
         features = {
@@ -2241,9 +2250,9 @@ rec {
       };
       "find-msvc-tools" = rec {
         crateName = "find-msvc-tools";
-        version = "0.1.16";
+        version = "0.1.17";
         edition = "2021";
-        sha256 = "1j5r41nkns8g6na58c7k3d7yspclhd8d9rsik9awczbps48g2i1y";
+        sha256 = "0xxj4p6sfr061zv4dqpq7vpfv59ll74ga1q6xfl0jwcfg2dhnnzk";
         libName = "find_msvc_tools";
 
       };
@@ -4910,9 +4919,9 @@ rec {
       };
       "memchr" = rec {
         crateName = "memchr";
-        version = "2.8.3";
+        version = "2.8.4";
         edition = "2021";
-        sha256 = "161xa63ipfanf8v3nb82xd5hqgydv55nzw59wyngqbz6alfaz2yg";
+        sha256 = "0dpbhrfz8165pbmsc9rfiqdi5ck5i26hzh2y1d9b2z513ydxfrj5";
         authors = [
           "Andrew Gallant <jamslam@gmail.com>"
           "bluss"
@@ -6654,9 +6663,9 @@ rec {
       };
       "rustls" = rec {
         crateName = "rustls";
-        version = "0.23.47";
+        version = "0.23.48";
         edition = "2021";
-        sha256 = "1378yrq40ldv0ch95xj8zcdjvnbsyipb4l2czmrxi4qdq53ygh2a";
+        sha256 = "1y63jmf7rrgd8g0hba4k08f64hr33rsrqh23cw2bpi5s2f7xxj46";
         dependencies = [
           {
             name = "log";
@@ -8207,7 +8216,7 @@ rec {
       };
       "ty-common" = rec {
         crateName = "ty-common";
-        version = "0.14.2";
+        version = "0.15.0";
         edition = "2021";
         src = lib.cleanSourceWith { filter = sourceFilter;  src = ./crates/ty-common; };
         libName = "ty_common";
@@ -8312,7 +8321,7 @@ rec {
       };
       "tybat" = rec {
         crateName = "tybat";
-        version = "0.14.2";
+        version = "0.15.0";
         edition = "2021";
         crateBin = [
           {
@@ -8358,7 +8367,7 @@ rec {
       };
       "tyboard" = rec {
         crateName = "tyboard";
-        version = "0.14.2";
+        version = "0.15.0";
         edition = "2021";
         crateBin = [
           {
@@ -8413,7 +8422,7 @@ rec {
       };
       "tycapture" = rec {
         crateName = "tycapture";
-        version = "0.14.2";
+        version = "0.15.0";
         edition = "2021";
         crateBin = [
           {
@@ -8463,7 +8472,7 @@ rec {
       };
       "tyci" = rec {
         crateName = "tyci";
-        version = "0.14.2";
+        version = "0.15.0";
         edition = "2021";
         crateBin = [
           {
@@ -8510,7 +8519,7 @@ rec {
       };
       "tygesture" = rec {
         crateName = "tygesture";
-        version = "0.14.2";
+        version = "0.15.0";
         edition = "2021";
         crateBin = [
           {
@@ -8556,7 +8565,7 @@ rec {
       };
       "tykey" = rec {
         crateName = "tykey";
-        version = "0.14.2";
+        version = "0.15.0";
         edition = "2021";
         crateBin = [
           {
@@ -8602,7 +8611,7 @@ rec {
       };
       "tylight" = rec {
         crateName = "tylight";
-        version = "0.14.2";
+        version = "0.15.0";
         edition = "2021";
         crateBin = [
           {
@@ -8674,7 +8683,7 @@ rec {
       };
       "tylock" = rec {
         crateName = "tylock";
-        version = "0.14.2";
+        version = "0.15.0";
         edition = "2021";
         crateBin = [
           {
@@ -8730,9 +8739,55 @@ rec {
         ];
 
       };
+      "tymail" = rec {
+        crateName = "tymail";
+        version = "0.15.0";
+        edition = "2021";
+        crateBin = [
+          {
+            name = "tymail";
+            path = "src/main.rs";
+            requiredFeatures = [ ];
+          }
+        ];
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ./crates/tymail; };
+        dependencies = [
+          {
+            name = "anyhow";
+            packageId = "anyhow";
+          }
+          {
+            name = "clap";
+            packageId = "clap";
+            features = [ "derive" ];
+          }
+          {
+            name = "dirs";
+            packageId = "dirs";
+          }
+          {
+            name = "gtk";
+            packageId = "gtk";
+          }
+          {
+            name = "serde";
+            packageId = "serde";
+            features = [ "derive" ];
+          }
+          {
+            name = "serde_json";
+            packageId = "serde_json";
+          }
+          {
+            name = "ty-common";
+            packageId = "ty-common";
+          }
+        ];
+
+      };
       "tynotif" = rec {
         crateName = "tynotif";
-        version = "0.14.2";
+        version = "0.15.0";
         edition = "2021";
         crateBin = [
           {
@@ -8784,7 +8839,7 @@ rec {
       };
       "typk" = rec {
         crateName = "typk";
-        version = "0.14.2";
+        version = "0.15.0";
         edition = "2021";
         crateBin = [
           {
@@ -8834,7 +8889,7 @@ rec {
       };
       "typort" = rec {
         crateName = "typort";
-        version = "0.14.2";
+        version = "0.15.0";
         edition = "2021";
         crateBin = [
           {
@@ -8880,7 +8935,7 @@ rec {
       };
       "tyquote" = rec {
         crateName = "tyquote";
-        version = "0.14.2";
+        version = "0.15.0";
         edition = "2021";
         crateBin = [
           {
@@ -8931,7 +8986,7 @@ rec {
       };
       "tyshot" = rec {
         crateName = "tyshot";
-        version = "0.14.2";
+        version = "0.15.0";
         edition = "2021";
         crateBin = [
           {
@@ -8987,7 +9042,7 @@ rec {
       };
       "tyspeak" = rec {
         crateName = "tyspeak";
-        version = "0.14.2";
+        version = "0.15.0";
         edition = "2021";
         crateBin = [
           {
@@ -9047,7 +9102,7 @@ rec {
       };
       "tytts" = rec {
         crateName = "tytts";
-        version = "0.14.2";
+        version = "0.15.0";
         edition = "2021";
         crateBin = [
           {
@@ -9137,7 +9192,7 @@ rec {
       };
       "tyusb" = rec {
         crateName = "tyusb";
-        version = "0.14.2";
+        version = "0.15.0";
         edition = "2021";
         crateBin = [
           {
@@ -9175,7 +9230,7 @@ rec {
       };
       "tyvpn" = rec {
         crateName = "tyvpn";
-        version = "0.14.2";
+        version = "0.15.0";
         edition = "2021";
         crateBin = [
           {
@@ -9442,9 +9497,9 @@ rec {
       };
       "ureq-proto" = rec {
         crateName = "ureq-proto";
-        version = "0.7.1";
+        version = "0.7.2";
         edition = "2024";
-        sha256 = "1csy33qzrn2sq40imrda0r22pw8q99sfjqrzv1k584ajq8rwwbb2";
+        sha256 = "0mqb442lzzvy3qp8f849b4whxz7yq3bzns0jzbs3wj1yarfkgffa";
         libName = "ureq_proto";
         authors = [
           "Martin Algesten <martin@algesten.se>"
@@ -11591,7 +11646,7 @@ rec {
           "Win32_Web" = [ "Win32" ];
           "Win32_Web_InternetExplorer" = [ "Win32_Web" ];
         };
-        resolvedDefaultFeatures = [ "Win32" "Win32_Foundation" "Win32_Networking" "Win32_Networking_WinSock" "Win32_Storage" "Win32_Storage_FileSystem" "Win32_System" "Win32_System_Com" "Win32_System_Console" "Win32_System_Diagnostics" "Win32_System_Diagnostics_Debug" "Win32_System_SystemInformation" "Win32_UI" "Win32_UI_Input" "Win32_UI_Input_KeyboardAndMouse" "Win32_UI_Shell" "default" ];
+        resolvedDefaultFeatures = [ "Win32" "Win32_Foundation" "Win32_Networking" "Win32_Networking_WinSock" "Win32_Storage" "Win32_Storage_FileSystem" "Win32_System" "Win32_System_Com" "Win32_System_Console" "Win32_System_Diagnostics" "Win32_System_Diagnostics_Debug" "Win32_System_SystemInformation" "Win32_UI" "Win32_UI_Shell" "default" ];
       };
       "windows-targets 0.48.5" = rec {
         crateName = "windows-targets";

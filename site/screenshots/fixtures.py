@@ -29,6 +29,7 @@ def prepare(tool):
         "tykey": "expansions:\n  - { trigger: ':email', expansion: 'hello@example.com' }\n  - { trigger: ':thanks', expansion: 'Thanks for your help!' }\nsnippets:\n  - { title: Email address, content: 'hello@example.com' }\n  - { title: Meeting notes, content: 'Agenda / Decisions / Next steps' }\n  - { title: Project URL, content: 'https://example.com/project' }\n",
         "tylight": "location: { latitude: 39.10, longitude: -84.51 }\nambient_light: false\nmonitor_brightness: { backlight: false, ddc: false }\nfade_seconds: 0\n",
         "tygesture": "swipe:\n  3:\n    left: xdotool key alt+Right\n    right: xdotool key alt+Left\n    up: xdotool key super+w\npinch:\n  2: { in: 'xdotool key ctrl+minus', out: 'xdotool key ctrl+plus' }\n",
+        "tymail": "accounts: { Personal: { server: imap.example.com, user: demo@example.com, passwordFile: /unused, webmailUrl: https://example.com/mail } }\n",
         "tyci": "repos: { include: [example] }\nnotifications: { on_finish: false }\npoll_seconds: 3600\n",
         "tylock": "fingerprint: false\ntime_format: '09:41'\ndate_format: 'Monday, November 16'\nquote_command: [printf, 'Make room for the work that matters.']\n",
         "typk": "helper: /home/demo/bin/polkit-helper\n",
@@ -40,6 +41,14 @@ def prepare(tool):
         (folder / "config.yaml").write_text(content + "appearance: { font: DejaVu Sans }\n")
     bindir = home / "bin"
     bindir.mkdir()
+    if tool == "tymail":
+        helper = bindir / "python3"
+        helper.write_text(f"#!{sys.executable}\n" + """import json, sys
+json.load(sys.stdin)
+print(json.dumps(dict(validity=1, newest=10, count=1, messages=[dict(uid=10,
+    label="Avery — Weekend plans", url="https://example.com/mail/10")])))
+""")
+        helper.chmod(0o755)
     if tool == "tyvpn":
         tailscale = bindir / "tailscale"
         tailscale.write_text(f"#!{sys.executable}\n" + '''import json, sys

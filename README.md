@@ -9,6 +9,7 @@ Website: <https://tys.tools> (with every tool's [dependencies](https://tys.tools
 
 | Tool | What it does |
 | --- | --- |
+| [tymail](crates/tymail) | Unread IMAP mail in the tray, with Gmail thread links and a notification mute. |
 | [tyvpn](crates/tyvpn) | Switch Tailscale profiles on the primary or ragtag0 instance, choose Mullvad locations, and check account time. |
 | [tyusb](crates/tyusb) | USBGuard allow/block prompts and a removable-drive automounter with mount, browse, unmount and eject controls. |
 | [tybat](crates/tybat) | Laptop and Bluetooth/device batteries in the tray, with focus-grabbing critical countdowns. |
@@ -54,7 +55,7 @@ most of it; GNOME does not offer these protocols.
 | tytts | Unchanged: local speech synthesis and PulseAudio/PipeWire playback; no display required. |
 | tylight | Sets gamma with `wlr-gamma-control` (sway, Hyprland, river, niri, labwc). Brightness over DDC works anywhere. Not on GNOME or KDE. |
 | tygesture | Unchanged: it reads libinput directly. Bind gestures to `wtype` and `swaymsg`/`hyprctl` instead of `xdotool` and `i3-msg`. |
-| typort, tyci | Unchanged: tray icon and `xdg-open` only. |
+| typort, tyci, tymail | Unchanged: tray icon and `xdg-open` only. |
 | typk | The prompt is a layer-shell surface on the overlay layer, so it takes the keyboard wherever the focus was. |
 | tylock | Locks with `ext-session-lock-v1` (sway, Hyprland, river, niri, KDE), drawn at each monitor's real resolution. |
 
