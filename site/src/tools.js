@@ -13,7 +13,7 @@ export const tools = [
     inspirations: [project("Mailnag", "https://github.com/pulb/mailnag", "desktop mail notifications")],
     tagline: "Open unread messages from the tray.",
     summary: "Check several IMAP inboxes and jump straight to a Gmail conversation in the right account.",
-    features: ["Sender and subject for the newest 30 unread messages per account", "New mail notifications with a persistent mute", "Read-only checks over TLS"],
+    features: ["Open or reply to the newest 30 unread messages per account", "Unsubscribe from the message menu using a header or body link", "New mail notifications with a persistent mute", "Read-only checks over TLS"],
     requirements: ["IMAP accounts with password files (app password for Gmail)", "Python 3, notify-send, xdg-open and a StatusNotifier tray"],
     wayland: "Works on X11 or Wayland with a StatusNotifier tray.",
     usage: `tymail run

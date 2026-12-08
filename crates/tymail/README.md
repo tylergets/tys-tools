@@ -1,6 +1,8 @@
 # tymail
 
-Click the tray envelope to see unread mail by account. Select a subject to open it, or select an account to open its inbox. Gmail links use Google's IMAP thread ID and account selector; sign in to the same account in your browser. Mute notifications in the menu to keep checking without alerts. Mute survives restarts. The first successful check sets a baseline without notifying about old mail.
+Click the tray envelope to see unread mail by account. Select an account to open its inbox, or select a message for **Open in webmail**, **Reply** (when a reply address is available), and **Unsubscribe**. Reply opens a draft in your default mail app. Unsubscribe opens the sender's `List-Unsubscribe` web link or email draft. If the header has no supported link, tymail looks in the HTML and plain-text body of messages up to 2 MiB. This lookup leaves the message unread.
+
+Gmail links use Google's IMAP thread ID and account selector; sign in to the same account in your browser. Mute notifications in the menu to keep checking without alerts. Mute survives restarts. The first successful check sets a baseline without notifying about old mail.
 
 Import `homeManagerModules.tymail` and set `programs.tymail.enable = true`. Put the following YAML keys under `programs.tymail.settings`, or use `~/.config/tymail/config.yaml`:
 

@@ -1,6 +1,7 @@
 use anyhow::{ensure, Context, Result};
 use clap::{Parser, Subcommand};
 use gtk::glib;
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
@@ -66,6 +67,7 @@ struct Message {
     uid: u64,
     label: String,
     url: String,
+    reply: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -91,13 +93,15 @@ type Inboxes = BTreeMap<String, Inbox>;
 enum Event {
     Update(String, Result<Snapshot, String>),
     Open(String),
+    Unsubscribe(String, u64, u64),
     ToggleMute,
     Refresh,
 }
 
-fn fetch(account: &Account) -> Result<Snapshot> {
+fn fetch<T: DeserializeOwned>(account: &Account, selection: &[u64]) -> Result<T> {
     let mut child = Command::new("python3")
         .args(["-I", "-c", include_str!("imap.py")])
+        .args(selection.iter().map(u64::to_string))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()?;
@@ -143,11 +147,21 @@ fn spec(inboxes: &Inboxes, muted: bool) -> TraySpec<Event> {
             Event::Open(inbox.webmail.clone()),
         ));
         if let Some(s) = &inbox.snapshot {
-            menu.extend(
-                s.messages
-                    .iter()
-                    .map(|m| action(&m.label, Event::Open(m.url.clone()))),
-            );
+            for m in &s.messages {
+                let mut entries = vec![action("Open in webmail", Event::Open(m.url.clone()))];
+                if let Some(url) = &m.reply {
+                    entries.push(action("Reply", Event::Open(url.clone())));
+                }
+                entries.push(action(
+                    "Unsubscribe",
+                    Event::Unsubscribe(name.clone(), s.validity, m.uid),
+                ));
+                menu.push(MenuEntry::Submenu {
+                    label: m.label.clone(),
+                    icon: None,
+                    entries,
+                });
+            }
         }
         menu.push(MenuEntry::Separator);
     }
@@ -217,7 +231,10 @@ fn run(config: Config) -> Result<()> {
     let (tx, rx) = tray::channel();
     let mut workers = Vec::new();
     let mut inboxes = Inboxes::new();
+    let mut accounts = BTreeMap::new();
     for (name, account) in config.accounts {
+        let account = Arc::new(account);
+        accounts.insert(name.clone(), account.clone());
         ensure!(
             account.webmail_url.starts_with("https://"),
             "{name}: webmailUrl must start with https://"
@@ -240,7 +257,7 @@ fn run(config: Config) -> Result<()> {
         workers.push(wake);
         let tx = tx.clone();
         thread::spawn(move || loop {
-            let result = fetch(&account).map_err(|e| {
+            let result = fetch(&account, &[]).map_err(|e| {
                 eprintln!("{name}: {e}");
                 e.to_string()
             });
@@ -291,6 +308,20 @@ fn run(config: Config) -> Result<()> {
                 if let Err(e) = Command::new("xdg-open").arg(url).spawn() {
                     eprintln!("xdg-open: {e}");
                 }
+            }
+            Event::Unsubscribe(name, validity, uid) => {
+                let account = accounts[&name].clone();
+                thread::spawn(move || {
+                    let message = match fetch::<Option<String>>(&account, &[validity, uid]) {
+                        Ok(Some(url)) => match Command::new("xdg-open").arg(url).status() {
+                            Ok(status) if status.success() => return,
+                            _ => "Could not open the unsubscribe link.",
+                        },
+                        Ok(None) => "No unsubscribe link found.",
+                        Err(_) => "Could not retrieve the message.",
+                    };
+                    ty_common::notify::notify(APP, "Unsubscribe", message, Duration::from_secs(8));
+                });
             }
             Event::ToggleMute => {
                 let saved = if muted {
