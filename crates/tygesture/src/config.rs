@@ -12,17 +12,19 @@ use crate::gesture::{Dir, Gesture, Spin, Zoom};
 pub struct Config {
     /// Show the tray icon while running.
     pub tray: bool,
+    pub mouse: BTreeMap<Number, Binding>,
     pub thresholds: Thresholds,
-    pub swipe: BTreeMap<Fingers, Swipe>,
-    pub pinch: BTreeMap<Fingers, Pinch>,
-    pub rotate: BTreeMap<Fingers, Rotate>,
-    pub hold: BTreeMap<Fingers, Binding>,
+    pub swipe: BTreeMap<Number, Swipe>,
+    pub pinch: BTreeMap<Number, Pinch>,
+    pub rotate: BTreeMap<Number, Rotate>,
+    pub hold: BTreeMap<Number, Binding>,
 }
 
 impl Default for Config {
     fn default() -> Self {
         Self {
             tray: true,
+            mouse: BTreeMap::new(),
             thresholds: Thresholds::default(),
             swipe: BTreeMap::new(),
             pinch: BTreeMap::new(),
@@ -119,34 +121,34 @@ impl<'de> Deserialize<'de> for Binding {
     }
 }
 
-/// A finger count map key. Accepts `3` and `"3"`, since Nix's YAML generator quotes attr names.
+/// Numeric map keys may be quoted by Nix's YAML generator.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Fingers(pub u32);
+pub struct Number(pub u32);
 
-impl<'de> Deserialize<'de> for Fingers {
+impl<'de> Deserialize<'de> for Number {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         struct Visitor;
 
         impl de::Visitor<'_> for Visitor {
-            type Value = Fingers;
+            type Value = Number;
 
             fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("a finger count")
+                f.write_str("an unsigned integer")
             }
 
-            fn visit_u64<E: de::Error>(self, v: u64) -> Result<Fingers, E> {
-                u32::try_from(v).map(Fingers).map_err(E::custom)
+            fn visit_u64<E: de::Error>(self, v: u64) -> Result<Number, E> {
+                u32::try_from(v).map(Number).map_err(E::custom)
             }
 
-            fn visit_i64<E: de::Error>(self, v: i64) -> Result<Fingers, E> {
-                u32::try_from(v).map(Fingers).map_err(E::custom)
+            fn visit_i64<E: de::Error>(self, v: i64) -> Result<Number, E> {
+                u32::try_from(v).map(Number).map_err(E::custom)
             }
 
-            fn visit_str<E: de::Error>(self, v: &str) -> Result<Fingers, E> {
+            fn visit_str<E: de::Error>(self, v: &str) -> Result<Number, E> {
                 v.trim()
                     .parse()
-                    .map(Fingers)
-                    .map_err(|_| E::custom(format!("invalid finger count: {v:?}")))
+                    .map(Number)
+                    .map_err(|_| E::custom(format!("invalid numeric key: {v:?}")))
             }
         }
 
@@ -157,8 +159,9 @@ impl<'de> Deserialize<'de> for Fingers {
 impl Config {
     pub fn binding(&self, gesture: Gesture) -> Option<&Binding> {
         match gesture {
+            Gesture::Mouse(code) => self.mouse.get(&Number(code)),
             Gesture::Swipe(fingers, dir) => {
-                let swipe = self.swipe.get(&Fingers(fingers))?;
+                let swipe = self.swipe.get(&Number(fingers))?;
                 match dir {
                     Dir::Left => swipe.left.as_ref(),
                     Dir::Right => swipe.right.as_ref(),
@@ -167,20 +170,20 @@ impl Config {
                 }
             }
             Gesture::Pinch(fingers, zoom) => {
-                let pinch = self.pinch.get(&Fingers(fingers))?;
+                let pinch = self.pinch.get(&Number(fingers))?;
                 match zoom {
                     Zoom::In => pinch.pinch_in.as_ref(),
                     Zoom::Out => pinch.pinch_out.as_ref(),
                 }
             }
             Gesture::Rotate(fingers, spin) => {
-                let rotate = self.rotate.get(&Fingers(fingers))?;
+                let rotate = self.rotate.get(&Number(fingers))?;
                 match spin {
                     Spin::Cw => rotate.cw.as_ref(),
                     Spin::Ccw => rotate.ccw.as_ref(),
                 }
             }
-            Gesture::Hold(fingers) => self.hold.get(&Fingers(fingers)),
+            Gesture::Hold(fingers) => self.hold.get(&Number(fingers)),
         }
     }
 
@@ -191,18 +194,19 @@ impl Config {
     /// Every bound gesture with its binding, for `tygesture check`.
     pub fn bindings(&self) -> Vec<(Gesture, &Binding)> {
         let mut all = Vec::new();
-        for &Fingers(f) in self.swipe.keys() {
+        all.extend(self.mouse.keys().map(|code| Gesture::Mouse(code.0)));
+        for &Number(f) in self.swipe.keys() {
             for dir in [Dir::Left, Dir::Right, Dir::Up, Dir::Down] {
                 all.push(Gesture::Swipe(f, dir));
             }
         }
-        for &Fingers(f) in self.pinch.keys() {
+        for &Number(f) in self.pinch.keys() {
             all.extend([Gesture::Pinch(f, Zoom::In), Gesture::Pinch(f, Zoom::Out)]);
         }
-        for &Fingers(f) in self.rotate.keys() {
+        for &Number(f) in self.rotate.keys() {
             all.extend([Gesture::Rotate(f, Spin::Cw), Gesture::Rotate(f, Spin::Ccw)]);
         }
-        for &Fingers(f) in self.hold.keys() {
+        for &Number(f) in self.hold.keys() {
             all.push(Gesture::Hold(f));
         }
         all.into_iter()

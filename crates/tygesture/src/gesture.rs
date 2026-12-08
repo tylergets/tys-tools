@@ -30,6 +30,7 @@ pub enum Spin {
 /// A recognized gesture; the `u32` is the finger count.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Gesture {
+    Mouse(u32),
     Swipe(u32, Dir),
     Pinch(u32, Zoom),
     Rotate(u32, Spin),
@@ -39,6 +40,7 @@ pub enum Gesture {
 impl fmt::Display for Gesture {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
+            Gesture::Mouse(code) => write!(f, "mouse {code}"),
             Gesture::Swipe(n, dir) => write!(f, "swipe {n} {}", format!("{dir:?}").to_lowercase()),
             Gesture::Pinch(n, zoom) => {
                 write!(f, "pinch {n} {}", format!("{zoom:?}").to_lowercase())
@@ -54,6 +56,7 @@ impl fmt::Display for Gesture {
 /// libinput gesture events, reduced to what the recognizer needs.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Raw {
+    MousePress(u32),
     SwipeBegin(u32),
     /// Unaccelerated finger motion since the last update.
     SwipeUpdate {
@@ -122,6 +125,7 @@ impl Recognizer {
         let t = &cfg.thresholds;
         let mut out = Vec::new();
         match (raw, &mut self.state) {
+            (Raw::MousePress(code), _) => out.push(Output::Fire(Gesture::Mouse(code))),
             (Raw::SwipeBegin(fingers), _) => {
                 self.state = State::Swipe {
                     fingers,

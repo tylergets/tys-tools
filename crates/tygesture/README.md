@@ -1,6 +1,6 @@
 # tygesture
 
-`tygesture` turns touchpad gestures into shell commands. It reads gestures straight from
+`tygesture` turns mouse button presses and touchpad gestures into shell commands. It reads events straight from
 libinput (the `input` crate), so it works the same under X11 and Wayland, and it sees the
 actual motion of each gesture instead of parsing `libinput debug-events` text.
 
@@ -41,6 +41,9 @@ While running, a tray icon flashes when a gesture fires and shows the last one. 
 ```yaml
 tray: true         # tray icon (default true)
 
+mouse:
+  275: playerctl play-pause
+
 thresholds:
   swipe: 200       # finger travel for a swipe, libinput units (1000 per inch)
   swipe_step: 120  # travel between firings of a repeat swipe
@@ -76,6 +79,10 @@ hold:
 ```
 
 - Keys under `swipe`, `pinch`, `rotate` and `hold` are finger counts (`3` or `"3"`).
+- For a Logitech G502 X or another mouse, run `tygesture debug` and press the desired
+  button. Use the number after `mouse` as the key. Each press fires once and still
+  reaches applications. Buttons handled solely by firmware or mapped to keyboard
+  keys do not produce mouse button events.
 - A binding is a command string, or `{ command, repeat }`.
 - Plain bindings fire once when the gesture ends. A gesture that fired a repeat binding
   doesn't also fire at the end.
@@ -107,6 +114,7 @@ pinch:
 ```nix
 programs.tygesture = {
   enable = true;
+  settings.mouse."275" = "playerctl play-pause";
   settings.swipe."3" = {
     left = "xdotool key alt+Right";
     right = "xdotool key alt+Left";

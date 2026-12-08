@@ -529,12 +529,13 @@ monitor_brightness = {
     name: "tygesture",
     desktop: "libinput touchpad gestures",
     inspirations: [project("Fusuma", "https://github.com/iberianpig/fusuma", "touchpad gesture bindings"), project("libinput-gestures", "https://github.com/bulletmark/libinput-gestures", "mapping gestures to commands")],
-    tagline: "Run commands with touchpad gestures.",
+    tagline: "Run commands with mouse buttons and touchpad gestures.",
     summary:
       "Maps touchpad swipes, pinches, twists and holds to shell commands, like fusuma or " +
       "libinput-gestures. It reads libinput directly, so gestures can also work like sliders.",
     features: [
       "Swipe, pinch, rotate and hold, per finger count",
+      "Bind G502 X and other libinput mouse buttons by the code shown in tygesture debug",
       "Repeat bindings that fire while you move: a swipe as a volume slider, a twist as a knob",
       "Reads gestures straight from libinput, not debug-events text",
       "A live window that draws each gesture against its threshold",
@@ -552,7 +553,9 @@ tygesture debug                 # print gestures as you make them
 tygesture check                 # validate the config, list bindings
 tygesture show                  # open the gesture window
 tygesture status --follow --json  # for bars`,
-    config: `swipe:
+    config: `mouse:
+  275: playerctl play-pause
+swipe:
   3:
     left: xdotool key alt+Right
     right: xdotool key alt+Left
@@ -562,7 +565,8 @@ tygesture status --follow --json  # for bars`,
     right: i3-msg workspace next
 pinch:
   2: { in: xdotool key ctrl+minus, out: xdotool key ctrl+plus }`,
-    nixSettings: `swipe = {
+    nixSettings: `mouse."275" = "playerctl play-pause";
+swipe = {
   "3" = {
     left = "xdotool key alt+Right";
     right = "xdotool key alt+Left";

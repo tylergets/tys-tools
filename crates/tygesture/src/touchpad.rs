@@ -13,6 +13,7 @@ use input::event::gesture::{
     GestureEndEvent, GestureEventCoordinates, GestureEventTrait, GestureHoldEvent,
     GesturePinchEvent, GesturePinchEventTrait, GestureSwipeEvent,
 };
+use input::event::pointer::{ButtonState, PointerEvent};
 use input::event::{DeviceEvent, EventTrait, GestureEvent};
 use input::{DeviceCapability, Event, Libinput, LibinputInterface};
 
@@ -51,27 +52,25 @@ pub fn run(mut handle: impl FnMut(Item)) -> Result<()> {
         .udev_assign_seat("seat0")
         .map_err(|()| anyhow!("libinput could not assign seat0"))?;
 
-    let mut touchpads = 0usize;
+    let mut found_input = false;
     let mut first = true;
     loop {
         libinput.dispatch().context("libinput dispatch failed")?;
         for event in &mut libinput {
+            if let Event::Device(DeviceEvent::Added(e)) = &event {
+                let device = e.device();
+                found_input |= device.has_capability(DeviceCapability::Pointer)
+                    || device.has_capability(DeviceCapability::Gesture);
+            }
             if let Some(item) = convert(&event) {
-                if let Item::Touchpad(_, added) = item {
-                    touchpads = if added {
-                        touchpads + 1
-                    } else {
-                        touchpads.saturating_sub(1)
-                    };
-                }
                 handle(item);
             }
         }
         if first {
             first = false;
-            if touchpads == 0 {
+            if !found_input {
                 eprintln!(
-                    "tygesture: no touchpad with gesture support found. libinput needs read \
+                    "tygesture: no pointer or gesture-capable touchpad found. libinput needs read \
                      access to /dev/input/event* (usually the `input` group); still waiting for one"
                 );
             }
@@ -101,6 +100,9 @@ fn wait_readable(libinput: &Libinput) -> Result<()> {
 fn convert(event: &Event) -> Option<Item> {
     let fingers = |n: i32| n.max(0) as u32;
     let raw = match event {
+        Event::Pointer(PointerEvent::Button(e)) if e.button_state() == ButtonState::Pressed => {
+            Raw::MousePress(e.button())
+        }
         Event::Device(device) => {
             let added = matches!(device, DeviceEvent::Added(_));
             let device = device.device();
