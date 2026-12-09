@@ -9,6 +9,7 @@ Website: <https://tys.tools> (with every tool's [dependencies](https://tys.tools
 
 | Tool | What it does |
 | --- | --- |
+| [tythermal](crates/tythermal) | CPU temperature history, hot alerts and process reports. |
 | [tymail](crates/tymail) | Unread IMAP mail in the tray, with Gmail thread links and a notification mute. |
 | [tyvpn](crates/tyvpn) | Switch Tailscale profiles on the primary or ragtag0 instance, choose Mullvad locations, and check account time. |
 | [tyusb](crates/tyusb) | USBGuard allow/block prompts and a removable-drive automounter with mount, browse, unmount and eject controls. |

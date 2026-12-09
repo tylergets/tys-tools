@@ -8,6 +8,18 @@ const project = (name, url, role) => ({ name, url, role });
 
 export const tools = [
   {
+    name: "tythermal",
+    desktop: "CPU temperature",
+    tagline: "See when your CPU runs hot.",
+    summary: "A red thermometer marks the configured threshold. Open it to graph a day’s temperatures and inspect CPU-heavy processes.",
+    features: ["Record temperature every five seconds", "Get notified after sustained heat", "Save process details and ancestry or terminate a selected process"],
+    requirements: ["Linux hwmon sensor and a StatusNotifier tray", "Python with Tk and psutil, procps and psmisc"],
+    wayland: "The dashboard requires XWayland on Wayland.",
+    usage: "tythermal run",
+    config: "warn_c: 98\nclear_c: 90",
+    nixSettings: "warn_c = 98;\nclear_c = 90;",
+  },
+  {
     name: "tycut",
     desktop: "Application shortcuts",
     tagline: "See shortcuts for the focused i3 window.",

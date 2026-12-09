@@ -223,6 +223,16 @@ rec {
       # File a bug if you depend on any for non-debug work!
       debug = internal.debugCrate { inherit packageId; };
     };
+    "tythermal" = rec {
+      packageId = "tythermal";
+      build = internal.buildRustCrateWithFeatures {
+        packageId = "tythermal";
+      };
+
+      # Debug support which might change between releases.
+      # File a bug if you depend on any for non-debug work!
+      debug = internal.debugCrate { inherit packageId; };
+    };
     "tytts" = rec {
       packageId = "tytts";
       build = internal.buildRustCrateWithFeatures {
@@ -8236,7 +8246,7 @@ rec {
       };
       "ty-common" = rec {
         crateName = "ty-common";
-        version = "0.15.0";
+        version = "0.16.0";
         edition = "2021";
         src = lib.cleanSourceWith { filter = sourceFilter;  src = ./crates/ty-common; };
         libName = "ty_common";
@@ -8341,7 +8351,7 @@ rec {
       };
       "tybat" = rec {
         crateName = "tybat";
-        version = "0.15.0";
+        version = "0.16.0";
         edition = "2021";
         crateBin = [
           {
@@ -8387,7 +8397,7 @@ rec {
       };
       "tyboard" = rec {
         crateName = "tyboard";
-        version = "0.15.0";
+        version = "0.16.0";
         edition = "2021";
         crateBin = [
           {
@@ -8442,7 +8452,7 @@ rec {
       };
       "tycapture" = rec {
         crateName = "tycapture";
-        version = "0.15.0";
+        version = "0.16.0";
         edition = "2021";
         crateBin = [
           {
@@ -8492,7 +8502,7 @@ rec {
       };
       "tyci" = rec {
         crateName = "tyci";
-        version = "0.15.0";
+        version = "0.16.0";
         edition = "2021";
         crateBin = [
           {
@@ -8539,7 +8549,7 @@ rec {
       };
       "tycut" = rec {
         crateName = "tycut";
-        version = "0.15.0";
+        version = "0.16.0";
         edition = "2021";
         crateBin = [
           {
@@ -8577,7 +8587,7 @@ rec {
       };
       "tygesture" = rec {
         crateName = "tygesture";
-        version = "0.15.0";
+        version = "0.16.0";
         edition = "2021";
         crateBin = [
           {
@@ -8623,7 +8633,7 @@ rec {
       };
       "tykey" = rec {
         crateName = "tykey";
-        version = "0.15.0";
+        version = "0.16.0";
         edition = "2021";
         crateBin = [
           {
@@ -8669,7 +8679,7 @@ rec {
       };
       "tylight" = rec {
         crateName = "tylight";
-        version = "0.15.0";
+        version = "0.16.0";
         edition = "2021";
         crateBin = [
           {
@@ -8741,7 +8751,7 @@ rec {
       };
       "tylock" = rec {
         crateName = "tylock";
-        version = "0.15.0";
+        version = "0.16.0";
         edition = "2021";
         crateBin = [
           {
@@ -8799,7 +8809,7 @@ rec {
       };
       "tymail" = rec {
         crateName = "tymail";
-        version = "0.15.0";
+        version = "0.16.0";
         edition = "2021";
         crateBin = [
           {
@@ -8845,7 +8855,7 @@ rec {
       };
       "tynotif" = rec {
         crateName = "tynotif";
-        version = "0.15.0";
+        version = "0.16.0";
         edition = "2021";
         crateBin = [
           {
@@ -8887,7 +8897,7 @@ rec {
       };
       "tyocr" = rec {
         crateName = "tyocr";
-        version = "0.15.0";
+        version = "0.16.0";
         edition = "2021";
         crateBin = [
           {
@@ -8930,7 +8940,7 @@ rec {
       };
       "typk" = rec {
         crateName = "typk";
-        version = "0.15.0";
+        version = "0.16.0";
         edition = "2021";
         crateBin = [
           {
@@ -8980,7 +8990,7 @@ rec {
       };
       "typort" = rec {
         crateName = "typort";
-        version = "0.15.0";
+        version = "0.16.0";
         edition = "2021";
         crateBin = [
           {
@@ -9026,7 +9036,7 @@ rec {
       };
       "tyquote" = rec {
         crateName = "tyquote";
-        version = "0.15.0";
+        version = "0.16.0";
         edition = "2021";
         crateBin = [
           {
@@ -9077,7 +9087,7 @@ rec {
       };
       "tyshot" = rec {
         crateName = "tyshot";
-        version = "0.15.0";
+        version = "0.16.0";
         edition = "2021";
         crateBin = [
           {
@@ -9133,7 +9143,7 @@ rec {
       };
       "tyspeak" = rec {
         crateName = "tyspeak";
-        version = "0.15.0";
+        version = "0.16.0";
         edition = "2021";
         crateBin = [
           {
@@ -9191,9 +9201,55 @@ rec {
         };
         resolvedDefaultFeatures = [ "vulkan" ];
       };
+      "tythermal" = rec {
+        crateName = "tythermal";
+        version = "0.16.0";
+        edition = "2021";
+        crateBin = [
+          {
+            name = "tythermal";
+            path = "src/main.rs";
+            requiredFeatures = [ ];
+          }
+        ];
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ./crates/tythermal; };
+        dependencies = [
+          {
+            name = "anyhow";
+            packageId = "anyhow";
+          }
+          {
+            name = "chrono";
+            packageId = "chrono";
+          }
+          {
+            name = "clap";
+            packageId = "clap";
+            features = [ "derive" ];
+          }
+          {
+            name = "dirs";
+            packageId = "dirs";
+          }
+          {
+            name = "gtk";
+            packageId = "gtk";
+          }
+          {
+            name = "serde";
+            packageId = "serde";
+            features = [ "derive" ];
+          }
+          {
+            name = "ty-common";
+            packageId = "ty-common";
+          }
+        ];
+
+      };
       "tytts" = rec {
         crateName = "tytts";
-        version = "0.15.0";
+        version = "0.16.0";
         edition = "2021";
         crateBin = [
           {
@@ -9283,7 +9339,7 @@ rec {
       };
       "tyusb" = rec {
         crateName = "tyusb";
-        version = "0.15.0";
+        version = "0.16.0";
         edition = "2021";
         crateBin = [
           {
@@ -9321,7 +9377,7 @@ rec {
       };
       "tyvpn" = rec {
         crateName = "tyvpn";
-        version = "0.15.0";
+        version = "0.16.0";
         edition = "2021";
         crateBin = [
           {

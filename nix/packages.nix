@@ -12,6 +12,7 @@
     fileset = lib.fileset.unions [
       (craneLib.fileset.commonCargoSources root)
       ../crates/tymail/src/imap.py
+      ../crates/tythermal/src/dashboard.py
       (lib.fileset.fileFilter (file: file.hasExt "svg") ../crates)
     ];
   };
@@ -255,6 +256,12 @@ in {
     name = "tycut";
     description = "Keyboard shortcut sheets for the focused i3 window";
     runtimeDeps = [pkgs.i3]; # Discover the IPC socket when I3SOCK is unset.
+  };
+  tythermal = mkTool {
+    name = "tythermal";
+    description = "CPU temperature and process monitor";
+    runtimeDeps = with pkgs; [(python3.withPackages (p: [p.tkinter p.psutil])) procps psmisc dunst];
+    runtimeDepsFirst = true;
   };
   tymail = mkTool {
     name = "tymail";
