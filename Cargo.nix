@@ -93,6 +93,16 @@ rec {
       # File a bug if you depend on any for non-debug work!
       debug = internal.debugCrate { inherit packageId; };
     };
+    "tycut" = rec {
+      packageId = "tycut";
+      build = internal.buildRustCrateWithFeatures {
+        packageId = "tycut";
+      };
+
+      # Debug support which might change between releases.
+      # File a bug if you depend on any for non-debug work!
+      debug = internal.debugCrate { inherit packageId; };
+    };
     "tygesture" = rec {
       packageId = "tygesture";
       build = internal.buildRustCrateWithFeatures {
@@ -8519,6 +8529,44 @@ rec {
           {
             name = "serde_json";
             packageId = "serde_json";
+          }
+          {
+            name = "ty-common";
+            packageId = "ty-common";
+          }
+        ];
+
+      };
+      "tycut" = rec {
+        crateName = "tycut";
+        version = "0.15.0";
+        edition = "2021";
+        crateBin = [
+          {
+            name = "tycut";
+            path = "src/main.rs";
+            requiredFeatures = [ ];
+          }
+        ];
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ./crates/tycut; };
+        dependencies = [
+          {
+            name = "anyhow";
+            packageId = "anyhow";
+          }
+          {
+            name = "clap";
+            packageId = "clap";
+            features = [ "derive" ];
+          }
+          {
+            name = "gtk";
+            packageId = "gtk";
+          }
+          {
+            name = "serde";
+            packageId = "serde";
+            features = [ "derive" ];
           }
           {
             name = "ty-common";

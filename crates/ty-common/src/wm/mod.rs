@@ -45,6 +45,8 @@ pub struct Window {
 /// The focused window, as reported by the window manager.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ActiveWindow {
+    /// Native X window ID, distinct from the i3 container ID in `window_id`.
+    pub xid: Option<u32>,
     pub title: String,
     pub app_id: Option<String>,
     pub pid: Option<i64>,

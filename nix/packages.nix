@@ -251,6 +251,11 @@
     };
 in {
   inherit workspace cargoArtifacts commonArgs craneLib src;
+  tycut = mkTool {
+    name = "tycut";
+    description = "Keyboard shortcut sheets for the focused i3 window";
+    runtimeDeps = [pkgs.i3]; # Discover the IPC socket when I3SOCK is unset.
+  };
   tymail = mkTool {
     name = "tymail";
     description = "Multi-account IMAP inbox tray";

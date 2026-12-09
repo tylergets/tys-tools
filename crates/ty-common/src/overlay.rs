@@ -605,6 +605,27 @@ impl Dim {
     }
 }
 
+/// Associate a GTK dialog with another application's X11 window before mapping it.
+pub fn attach_x11_dialog(dialog: &gtk::Window, parent: u32) -> Result<()> {
+    use x11rb::protocol::xproto::{AtomEnum, PropMode};
+    use x11rb::wrapper::ConnectionExt as _;
+
+    anyhow::ensure!(!session::is_wayland(), "an X11 session is required");
+    gtk::prelude::WidgetExt::realize(dialog);
+    dialog.display().sync();
+    let child = x11_xid(dialog).context("dialog has no X window")?;
+    let (conn, _) = screen::x11_connect()?;
+    conn.change_property32(
+        PropMode::REPLACE,
+        child,
+        AtomEnum::WM_TRANSIENT_FOR,
+        AtomEnum::WINDOW,
+        &[parent],
+    )?
+    .check()?;
+    Ok(())
+}
+
 /// The X window id of a realized GTK window.
 fn x11_xid(window: &gtk::Window) -> Option<u32> {
     extern "C" {

@@ -214,6 +214,7 @@ fn find_focused(node: &Value, workspace: Option<&str>) -> Option<ActiveWindow> {
             .map(str::to_string);
         let x11_window = node["window"].as_u64();
         return Some(ActiveWindow {
+            xid: x11_window.and_then(|id| u32::try_from(id).ok()),
             title: node["name"].as_str().unwrap_or_default().to_string(),
             app_id,
             pid: node["pid"].as_i64(),

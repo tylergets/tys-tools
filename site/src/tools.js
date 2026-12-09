@@ -8,6 +8,21 @@ const project = (name, url, role) => ({ name, url, role });
 
 export const tools = [
   {
+    name: "tycut",
+    desktop: "Application shortcuts",
+    tagline: "See shortcuts for the focused i3 window.",
+    summary: "Open a floating shortcut sheet with an i3 keybinding. Press Escape or switch windows to dismiss it.",
+    features: ["Default bindings for Firefox, Chromium, Chrome, VS Code, VSCodium and kitty", "Add or replace sheets by X11 window class"],
+    requirements: ["i3 on X11"],
+    wayland: "Requires an i3 X11 session.",
+    usage: `# i3 config
+bindsym $mod+F1 exec --no-startup-id tycut`,
+    config: `apps:
+  firefox:
+    Ctrl+L: Focus address bar`,
+    nixSettings: `apps.firefox."Ctrl+L" = "Focus address bar";`,
+  },
+  {
     name: "tymail",
     desktop: "IMAP inboxes",
     inspirations: [project("Mailnag", "https://github.com/pulb/mailnag", "desktop mail notifications")],

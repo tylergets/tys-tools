@@ -2760,6 +2760,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "tycut"
+version = "0.15.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "gtk",
+ "serde",
+ "ty-common",
+]
+
+[[package]]
 name = "tygesture"
 version = "0.15.0"
 dependencies = [

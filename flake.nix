@@ -15,7 +15,7 @@
     systems = ["x86_64-linux" "aarch64-linux"];
     forAllSystems = f: lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
 
-    tools = ["tymail" "tybat" "tyboard" "tykey" "tycapture" "tyshot" "tyocr" "tyspeak" "tytts" "tylight" "tygesture" "typort" "tyci" "typk" "tylock" "tynotif" "tyquote" "tyusb" "tyvpn"];
+    tools = ["tymail" "tybat" "tyboard" "tykey" "tycapture" "tycut" "tyshot" "tyocr" "tyspeak" "tytts" "tylight" "tygesture" "typort" "tyci" "typk" "tylock" "tynotif" "tyquote" "tyusb" "tyvpn"];
 
     # Called directly on legacyPackages (no nixpkgs re-instantiation) for fast evaluation.
     mkPackages = pkgs:
