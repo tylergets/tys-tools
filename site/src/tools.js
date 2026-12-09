@@ -622,11 +622,12 @@ pinch."2" = {
       "Click the URL to open it, copy it, stop or force kill",
       "Shows whether a port is reachable from other machines",
       "Reads /proc directly: no root, no lsof",
+      "Optional typortd system service wakes the tray and status --follow when TCP listeners open or close",
       "CLI and live status output for bars",
     ],
     wayland:
       "Works the same: it only needs a tray.",
-    requirements: ["Linux", "A system tray (eww, waybar, KDE, …)"],
+    requirements: ["Linux", "A system tray (eww, waybar, KDE, …)", "For event updates on NixOS: import nixosModules.typortd and enable services.typortd.enable"],
     usage: `typort run                 # tray applet
 typort list                # your listening ports
 typort open 5173           # in the browser

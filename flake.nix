@@ -44,6 +44,8 @@
         };
       });
 
+    nixosModules.typortd = import ./nix/typortd.nix {inherit self;};
+
     homeManagerModules =
       lib.genAttrs tools (name: import ./nix/modules/${name}.nix {inherit self;})
       // {

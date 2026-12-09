@@ -3,7 +3,6 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::thread;
 use std::time::Duration;
 
@@ -37,8 +36,9 @@ pub fn run(config: AppConfig) -> Result<()> {
     tray::init_gtk()?;
 
     let (ports_tx, ports_rx) = tray::channel();
-    let (rescan_tx, rescan_rx) = mpsc::channel();
-    spawn_scanner(config.clone(), ports_tx, rescan_rx);
+    let updates = crate::events::Updates::new(config.refresh_seconds);
+    let rescan_tx = updates.wake.clone();
+    spawn_scanner(config.clone(), ports_tx, updates);
 
     let (actions_tx, actions_rx) = tray::channel();
     let mut applet = Applet::new(
@@ -64,10 +64,10 @@ pub fn run(config: AppConfig) -> Result<()> {
     tray::drain_actions(actions_rx, move |action| {
         handle(&config, &shown.borrow(), action);
         // Rescan now, and again once the process had time to exit.
-        let _ = rescan_tx.send(());
+        let _ = rescan_tx.try_send(());
         let rescan = rescan_tx.clone();
         glib::timeout_add_local_once(Duration::from_millis(600), move || {
-            let _ = rescan.send(());
+            let _ = rescan.try_send(());
         });
         ControlFlow::Continue
     });
@@ -76,9 +76,12 @@ pub fn run(config: AppConfig) -> Result<()> {
     Ok(())
 }
 
-/// Scan every `refresh_seconds` (or when asked) and send the ports when they change.
-fn spawn_scanner(config: AppConfig, ports: tray::Sender<Vec<Port>>, rescan: Receiver<()>) {
-    let interval = Duration::from_secs_f64(config.refresh_seconds);
+/// Reuse socket-owner and title caches across event-driven and fallback scans.
+fn spawn_scanner(
+    config: AppConfig,
+    ports: tray::Sender<Vec<Port>>,
+    updates: crate::events::Updates,
+) {
     thread::spawn(move || {
         let mut last = None;
         let mut titles = title::Cache::default();
@@ -100,10 +103,7 @@ fn spawn_scanner(config: AppConfig, ports: tray::Sender<Vec<Port>>, rescan: Rece
                 Ok(_) => {}
                 Err(err) => eprintln!("scan failed: {err:#}"),
             }
-            match rescan.recv_timeout(interval) {
-                Ok(()) | Err(RecvTimeoutError::Timeout) => {}
-                Err(RecvTimeoutError::Disconnected) => return,
-            }
+            updates.wait();
         }
     });
 }

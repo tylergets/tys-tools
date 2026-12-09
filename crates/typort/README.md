@@ -15,7 +15,7 @@ http.server`, Rails, anything) in the tray. Open one in the browser, copy its UR
 - **Stop** (SIGTERM) and **Force kill** (SIGKILL), plus **Stop all**.
 - The icon only shows while something is listening, and is yellow then.
 - CLI for scripts and keybindings, and `status --follow` for bars.
-- Only reads `/proc`: no root, no `ss` or `lsof`.
+- Reads the current user's sockets from `/proc` without root, `ss` or `lsof`.
 
 Only your own processes are listed. A hardened service (e.g. a systemd unit that blocks
 access to its file descriptors) still shows its port, with the process as `unknown`.
@@ -44,7 +44,7 @@ ignore_processes: [kdeconnectd]  # by name as `typort list` prints it; case-inse
 https_ports: []               # opened with https:// (no title is fetched)
 fetch_titles: false           # GET each port to show its page <title>
 # browser: [firefox, --new-tab]  # URL is appended; default xdg-open
-refresh_seconds: 2
+refresh_seconds: 2               # polling interval when typortd is unavailable
 ```
 
 With Home Manager:
@@ -55,3 +55,22 @@ programs.typort = {
   settings.ignore_ports = [8384 22000]; # Syncthing (its process is hidden, so match by port)
 };
 ```
+
+### Event-driven updates on NixOS
+
+In the **system** configuration:
+
+```nix
+imports = [inputs.tys-tools.nixosModules.typortd];
+services.typortd.enable = true;
+```
+
+`typortd` uses a private tracefs instance filtered to TCP transitions into or out of
+`LISTEN`. The unit opens the trace pipe and drops privileges before starting the
+daemon. Bursts generate a single payload-free `org.tytools.Typort1.ListenersChanged`
+system-bus signal per 100 ms window. No kernel module or BPF tooling is installed.
+
+The tray and `status --follow` rescan on these signals and reconcile once a minute
+for missed events and process metadata changes. When the helper stops they resume
+polling at `refresh_seconds`; installing or restarting it requires no client restart.
+The one-shot commands always read the current state directly.

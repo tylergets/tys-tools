@@ -1,14 +1,14 @@
 mod actions;
 mod cli;
 mod config;
+mod events;
 mod ports;
+mod protocol;
 mod title;
 #[cfg(target_os = "linux")]
 mod tray;
 
 use std::path::PathBuf;
-use std::thread;
-use std::time::Duration;
 
 use anyhow::Result;
 use clap::Parser;
@@ -138,6 +138,7 @@ fn status(config: &AppConfig, args: StatusArgs) -> Result<()> {
         fetch()?.print(args.format);
         return Ok(());
     }
+    let updates = events::Updates::new(config.refresh_seconds);
     let mut last = None;
     loop {
         let line = fetch()?.format(args.format);
@@ -145,6 +146,6 @@ fn status(config: &AppConfig, args: StatusArgs) -> Result<()> {
             println!("{line}");
             last = Some(line);
         }
-        thread::sleep(Duration::from_secs_f64(config.refresh_seconds));
+        updates.wait();
     }
 }

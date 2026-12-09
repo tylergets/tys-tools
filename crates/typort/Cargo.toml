@@ -1,5 +1,6 @@
 [package]
 name = "typort"
+default-run = "typort"
 description = "Tray applet listing your listening TCP ports (dev servers, ...), to open or stop them."
 version.workspace = true
 edition.workspace = true
@@ -11,5 +12,6 @@ anyhow.workspace = true
 clap.workspace = true
 gtk.workspace = true
 libc.workspace = true
+dbus.workspace = true
 serde.workspace = true
 serde_json.workspace = true

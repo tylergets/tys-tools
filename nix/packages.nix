@@ -370,6 +370,7 @@ in {
 
   typort = mkTool {
     name = "typort";
+    bins = ["typort" "typortd"];
     description = "Tray applet for your listening ports: open them in the browser or stop them";
   };
 
