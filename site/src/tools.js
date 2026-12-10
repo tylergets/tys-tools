@@ -8,6 +8,38 @@ const project = (name, url, role) => ({ name, url, role });
 
 export const tools = [
   {
+    name: "tyradio",
+    desktop: "Internet radio",
+    inspirations: [project("RadioTray-NG", "https://github.com/ebruck/radiotray-ng", "tray radio player")],
+    tagline: "Play internet radio from the tray.",
+    summary: "Choose a station from grouped menus and see the current song. Middle-click to play or stop.",
+    features: ["PLS, M3U, ASX and direct streams through mpv", "Song notifications that replace each other", "Reconnects dropped streams and remembers the last station and volume", "Import radiotray-ng bookmarks", "Control from the command line or hotkeys"],
+    requirements: ["mpv, notify-send and a StatusNotifier tray"],
+    wayland: "Works on X11 or Wayland with a StatusNotifier tray.",
+    usage: `tyradio run
+tyradio play "groove salad"
+tyradio toggle
+tyradio volume +5
+tyradio status`,
+    config: `groups:
+  - group: Chill
+    stations:
+      - name: Groove Salad
+        url: https://somafm.com/groovesalad.pls
+# bookmarks_file: ~/.config/radiotray-ng/bookmarks.json
+notifications: true`,
+    nixSettings: `groups = [
+  {
+    group = "Chill";
+    stations = [
+      { name = "Groove Salad"; url = "https://somafm.com/groovesalad.pls"; }
+    ];
+  }
+];
+# bookmarks_file = "~/.config/radiotray-ng/bookmarks.json";
+notifications = true;`,
+  },
+  {
     name: "tythermal",
     desktop: "CPU temperature",
     tagline: "See when your CPU runs hot.",

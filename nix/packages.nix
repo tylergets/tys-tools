@@ -257,6 +257,11 @@ in {
     description = "Keyboard shortcut sheets for the focused i3 window";
     runtimeDeps = [pkgs.i3]; # Discover the IPC socket when I3SOCK is unset.
   };
+  tyradio = mkTool {
+    name = "tyradio";
+    description = "Internet radio tray player";
+    runtimeDeps = [pkgs.mpv];
+  };
   tythermal = mkTool {
     name = "tythermal";
     description = "CPU temperature and process monitor";

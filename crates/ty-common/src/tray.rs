@@ -111,6 +111,8 @@ pub enum MenuIcon {
     CancelDownload,
     Warning,
     Gestures,
+    VolumeUp,
+    VolumeDown,
     Quit,
 }
 
@@ -150,6 +152,8 @@ impl MenuIcon {
             Self::CancelDownload => "edit-delete-symbolic",
             Self::Warning => "dialog-warning-symbolic",
             Self::Gestures => "input-touchpad-symbolic",
+            Self::VolumeUp => "audio-volume-high-symbolic",
+            Self::VolumeDown => "audio-volume-low-symbolic",
             Self::Quit => "application-exit-symbolic",
         }
     }

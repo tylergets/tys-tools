@@ -15,6 +15,7 @@ pub const BUSY_COLOR: &str = "#f5c542";
 pub enum Tool {
     Bat,
     Thermal,
+    Radio,
     Board,
     Key,
     Capture,
@@ -32,9 +33,10 @@ pub enum Tool {
 }
 
 impl Tool {
-    pub const ALL: [Tool; 16] = [
+    pub const ALL: [Tool; 17] = [
         Tool::Bat,
         Tool::Thermal,
+        Tool::Radio,
         Tool::Board,
         Tool::Key,
         Tool::Capture,
@@ -55,6 +57,7 @@ impl Tool {
         match self {
             Tool::Bat => "tybat",
             Tool::Thermal => "tythermal",
+            Tool::Radio => "tyradio",
             Tool::Board => "tyboard",
             Tool::Key => "tykey",
             Tool::Capture => "tycapture",
@@ -77,6 +80,7 @@ impl Tool {
         match self {
             Tool::Bat => include_str!("../icons/tybat.svg"),
             Tool::Thermal => include_str!("../icons/tythermal.svg"),
+            Tool::Radio => include_str!("../icons/tyradio.svg"),
             Tool::Board => include_str!("../icons/tyboard.svg"),
             Tool::Key => include_str!("../icons/tykey.svg"),
             Tool::Capture => include_str!("../icons/tycapture.svg"),
@@ -99,6 +103,7 @@ impl Tool {
         match self {
             Tool::Bat => "battery-symbolic",
             Tool::Thermal => "temperature-symbolic",
+            Tool::Radio => "audio-x-generic",
             Tool::Board => "edit-paste",
             Tool::Key => "input-keyboard",
             Tool::Capture => "media-record",

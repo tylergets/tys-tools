@@ -1,0 +1,18 @@
+[package]
+name = "tyradio"
+description = "Internet radio player in the tray"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+dirs.workspace = true
+gtk.workspace = true
+libc.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml_ng.workspace = true
+ty-common.workspace = true
+ureq = { workspace = true, features = ["rustls"] }

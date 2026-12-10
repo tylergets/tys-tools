@@ -9,6 +9,7 @@ Website: <https://tys.tools> (with every tool's [dependencies](https://tys.tools
 
 | Tool | What it does |
 | --- | --- |
+| [tyradio](crates/tyradio) | Internet radio stations in the tray, played through mpv. |
 | [tythermal](crates/tythermal) | CPU temperature history, hot alerts and process reports. |
 | [tymail](crates/tymail) | Unread IMAP mail in the tray, with Gmail thread links and a notification mute. |
 | [tyvpn](crates/tyvpn) | Switch Tailscale profiles on the primary or ragtag0 instance, choose Mullvad locations, and check account time. |
