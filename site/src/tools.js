@@ -13,8 +13,8 @@ export const tools = [
     inspirations: [project("RadioTray-NG", "https://github.com/ebruck/radiotray-ng", "tray radio player")],
     tagline: "Play internet radio from the tray.",
     summary: "Choose a station from grouped menus and see the current song. Middle-click to play or stop.",
-    features: ["PLS, M3U, ASX and direct streams through mpv", "Song notifications that replace each other", "Reconnects dropped streams and remembers the last station and volume", "Import radiotray-ng bookmarks", "Control from the command line or hotkeys"],
-    requirements: ["mpv, notify-send and a StatusNotifier tray"],
+    features: ["PLS, M3U, ASX and direct streams through mpv", "Toggle auto-mute in the tray while other apps play audio", "Song notifications that replace each other", "Reconnects dropped streams and remembers the last station and volume", "Import radiotray-ng bookmarks", "Control from the command line or hotkeys"],
+    requirements: ["mpv, notify-send and a StatusNotifier tray", "For auto-mute: pactl with PulseAudio or PipeWire's PulseAudio service"],
     wayland: "Works on X11 or Wayland with a StatusNotifier tray.",
     usage: `tyradio run
 tyradio play "groove salad"

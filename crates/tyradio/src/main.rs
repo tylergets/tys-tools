@@ -9,6 +9,7 @@ use std::os::unix::net::UnixStream;
 use std::os::unix::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
+use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -36,9 +37,7 @@ enum Mode {
     /// Run the tray player.
     Run,
     /// Play a station by name (or group/name), or resume the last one.
-    Play {
-        station: Option<String>,
-    },
+    Play { station: Option<String> },
     /// Stop playing.
     Stop,
     /// Stop if playing, otherwise resume the last station.
@@ -149,6 +148,8 @@ struct Saved {
     group: Option<String>,
     station: Option<String>,
     volume: Option<i64>,
+    #[serde(default)]
+    auto_mute: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -182,6 +183,8 @@ enum Event {
     Toggle,
     Stop,
     Volume(VolumeChange),
+    ToggleAutoMute,
+    OtherAudio(u64, bool),
     Resolved(u64, Result<String, String>),
     Retry(u64),
     Mpv(u64, MpvEvent),
@@ -256,6 +259,68 @@ fn resolve_asx(url: &str) -> Result<String> {
     asx_href(&body).context("no stream in the ASX playlist")
 }
 
+fn other_audio_playing(player_pid: u32) -> Result<bool> {
+    let output = Command::new("pactl")
+        .args(["--format=json", "list", "sink-inputs"])
+        .output()?;
+    ensure!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr).trim()
+    );
+    let streams: Vec<Value> = serde_json::from_slice(&output.stdout)?;
+    let pid = player_pid.to_string();
+    Ok(streams.iter().any(|stream| {
+        let props = &stream["properties"];
+        props["application.name"] != APP
+            && props["application.process.id"].as_str() != Some(pid.as_str())
+            && stream["corked"] == false
+            && stream["mute"] == false
+            && stream["volume"].as_object().is_some_and(|channels| {
+                channels
+                    .values()
+                    .any(|ch| ch["value"].as_u64().unwrap_or(0) > 0)
+            })
+    }))
+}
+
+/// Dropping the sender stops the worker, including while it waits between samples.
+fn monitor_audio(id: u64, pid: u32, events: Sender<Event>) -> mpsc::Sender<()> {
+    let (stop, wait) = mpsc::channel();
+    thread::spawn(move || {
+        let mut previous = false;
+        let mut failed = false;
+        loop {
+            let playing = match other_audio_playing(pid) {
+                Ok(playing) => {
+                    failed = false;
+                    playing
+                }
+                Err(err) => {
+                    if !failed {
+                        eprintln!("auto-mute: {err:#}");
+                    }
+                    failed = true;
+                    false
+                }
+            };
+            if playing != previous
+                && events
+                    .send_blocking(Event::OtherAudio(id, playing))
+                    .is_err()
+            {
+                break;
+            }
+            previous = playing;
+            if wait.recv_timeout(Duration::from_millis(500)) != Err(mpsc::RecvTimeoutError::Timeout)
+            {
+                break;
+            }
+        }
+    });
+    stop
+}
+
 /// An idle mpv taking commands on its JSON IPC socket.
 struct Mpv {
     id: u64,
@@ -281,6 +346,7 @@ impl Mpv {
             .arg(format!("--input-ipc-server={}", path.display()))
             .arg(format!("--volume={volume}"))
             .args(extra)
+            .arg(format!("--audio-client-name={APP}"))
             .stdin(Stdio::null())
             .stdout(Stdio::null());
         // Don't outlive tyradio.
@@ -369,6 +435,10 @@ struct Player {
     generation: u64,
     mpv: Option<Mpv>,
     mpv_ids: u64,
+    auto_mute: bool,
+    other_audio: bool,
+    monitor_id: u64,
+    monitor: Option<mpsc::Sender<()>>,
 }
 
 impl Player {
@@ -392,10 +462,17 @@ impl Player {
                     VolumeChange::By(d) => self.volume + d,
                 }
                 .clamp(0, 100);
-                if let Some(mpv) = &mut self.mpv {
-                    let _ = mpv.command(json!(["set_property", "volume", self.volume]));
-                }
+                self.apply_volume();
                 self.save();
+            }
+            Event::ToggleAutoMute => {
+                self.auto_mute = !self.auto_mute;
+                self.reset_monitor();
+                self.save();
+            }
+            Event::OtherAudio(id, playing) if self.monitor_id == id => {
+                self.other_audio = playing;
+                self.apply_volume();
             }
             Event::Resolved(generation, result) if generation == self.generation => match result {
                 Ok(url) => {
@@ -504,7 +581,10 @@ impl Player {
                 &self.mpv_args,
                 self.events.clone(),
             ) {
-                Ok(mpv) => self.mpv = Some(mpv),
+                Ok(mpv) => {
+                    self.mpv = Some(mpv);
+                    self.reset_monitor();
+                }
                 Err(err) => return self.fail(&format!("{err:#}")),
             }
         }
@@ -523,6 +603,30 @@ impl Player {
         self.playback = Playback::Stopped;
         self.title = None;
         self.mpv = None;
+        self.reset_monitor();
+    }
+
+    fn apply_volume(&mut self) {
+        if let Some(mpv) = &mut self.mpv {
+            let volume = if self.other_audio { 0 } else { self.volume };
+            let _ = mpv.command(json!(["set_property", "volume", volume]));
+        }
+    }
+
+    fn reset_monitor(&mut self) {
+        self.monitor_id += 1;
+        self.monitor = None;
+        if self.other_audio {
+            self.other_audio = false;
+            self.apply_volume();
+        }
+        if let Some(mpv) = self.mpv.as_ref().filter(|_| self.auto_mute) {
+            self.monitor = Some(monitor_audio(
+                self.monitor_id,
+                mpv.child.id(),
+                self.events.clone(),
+            ));
+        }
     }
 
     fn fail(&mut self, reason: &str) {
@@ -565,6 +669,7 @@ impl Player {
             group: self.station().map(|s| s.group.clone()),
             station: self.station().map(|s| s.name.clone()),
             volume: Some(self.volume),
+            auto_mute: self.auto_mute,
         };
         let write = || -> Result<()> {
             if let Some(dir) = self.state_path.parent() {
@@ -661,6 +766,13 @@ impl Player {
             action: Event::Volume(VolumeChange::By(-VOLUME_STEP)),
         });
 
+        menu.push(MenuEntry::Action {
+            label: format!("Auto-mute: {}", if self.auto_mute { "on" } else { "off" }),
+            icon: None,
+            enabled: true,
+            action: Event::ToggleAutoMute,
+        });
+
         TraySpec {
             icon: match self.playback {
                 Playback::Stopped => IconState::Normal,
@@ -746,6 +858,10 @@ fn run(cfg: Config) -> Result<()> {
         generation: 0,
         mpv: None,
         mpv_ids: 0,
+        auto_mute: saved.auto_mute,
+        other_audio: false,
+        monitor_id: 0,
+        monitor: None,
     };
     let mut applet = Applet::new(APP, &Tool::Radio.tray_icons(), player.spec(), tx.clone())?;
     let status = Arc::new(Mutex::new(player.status()));

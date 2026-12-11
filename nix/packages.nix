@@ -260,7 +260,7 @@ in {
   tyradio = mkTool {
     name = "tyradio";
     description = "Internet radio tray player";
-    runtimeDeps = [pkgs.mpv];
+    runtimeDeps = [pkgs.mpv pkgs.pulseaudio];
   };
   tythermal = mkTool {
     name = "tythermal";
